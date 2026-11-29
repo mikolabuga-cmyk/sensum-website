@@ -101,7 +101,7 @@
 .why-work__cards > .why-work__heading { grid-column: 1 / -1; }
 
 /* WebGL is visual only. Keep the original semantic copy in DOM reading order. */
-.why-work__canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+.why-work__canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
 .why-work[data-curved] .benefit-card {
   position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0;
   margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
@@ -120,6 +120,67 @@
 .benefit-card--image img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .benefit-card--video > img { display: none; }
 .benefit-card--video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.benefit-card--video video:not([controls]),
+.why-work__scene.is-showreel-hovered { cursor: pointer; }
+
+.why-work__video-controls {
+  position: absolute;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 3;
+  display: flex;
+  gap: 10px;
+}
+.why-work__video-controls[hidden] { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .why-work__video-controls {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+  }
+  .why-work__video-controls[data-expanded],
+  .why-work__video-controls:hover,
+  .why-work__video-controls:has(button:focus-visible),
+  .why-work__scene.is-showreel-hovered > .why-work__video-controls,
+  .benefit-card--video:hover > .why-work__video-controls {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .why-work__video-controls { transition: none; }
+}
+.why-work__video-controls button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / .4);
+  border-radius: 50%;
+  background: rgb(20 23 27 / .52);
+  color: #fff;
+  box-shadow: 0 2px 12px rgb(0 0 0 / .18);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  cursor: pointer;
+}
+.why-work__video-controls button:hover { background: rgb(20 23 27 / .72); }
+.why-work__video-controls button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.why-work__video-controls svg { width: 22px; height: 22px; }
+.why-work__video-controls [data-video-control="playback"] { position: relative; }
+.why-work__video-controls .why-work__video-progress {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  pointer-events: none;
+}
+.why-work__video-controls:not([data-audible]) .video-icon--audible,
+.why-work__video-controls[data-audible] .video-icon--muted,
+.why-work__video-controls:not([data-playing]) .video-icon--pause,
+.why-work__video-controls[data-playing] .video-icon--play { display: none; }
+@media print { .why-work__video-controls { display: none; } }
 
 
 /* One pinned chapter: opening copy dissolves, then the gallery takes its place. */

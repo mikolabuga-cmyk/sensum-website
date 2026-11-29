@@ -72,7 +72,7 @@ test('four selected projects keep original links, local previews, and independen
   const columns = section.split(/<div class="portfolio-grid__column /).slice(1);
   assert.deepEqual(columns.map(column => (column.match(/<article /g) || []).length), [2, 2]);
   const previews = [...section.matchAll(/references\/([\w-]+\.jpg)/g)].map(match => match[1]);
-  assert.deepEqual(previews, ['lynx-tablet-sky.jpg', 'poligon-mobile.jpg', 'halden-macbook-grey.jpg', 'orvia-monitor.jpg']);
+  assert.deepEqual(previews, ['oryx-tablet-sky.jpg', 'poligon-mobile.jpg', 'halden-macbook-grey.jpg', 'orvia-monitor.jpg']);
   for (const preview of previews) {
     assert.ok(fs.statSync(`website/assets/portfolio/references/${preview}`).size > 1000);
   }

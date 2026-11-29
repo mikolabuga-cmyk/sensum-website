@@ -9,11 +9,29 @@
         <img src="assets/portfolio/references/seed.jpg" alt="Seed product website" width="1200" height="828" decoding="async">
       </article>
       <article class="benefit-card benefit-card--image benefit-card--video">
-        <img src="assets/video/placeholder-flower.jpg" alt="Flowers moving in the breeze — placeholder film" width="960" height="540" decoding="async">
-        <video muted loop playsinline controls preload="metadata" poster="assets/video/placeholder-flower.jpg" aria-label="Placeholder film of flowers moving in the breeze">
-          <source src="assets/video/placeholder-flower.mp4" type="video/mp4">
+        <img src="assets/video/sensum-showreel-poster.jpg?v=20261129" alt="Opening still from the Sensum showreel" width="960" height="540" decoding="async">
+        <video muted loop playsinline controls preload="metadata" poster="assets/video/sensum-showreel-poster.jpg?v=20261129" aria-label="Sensum showreel">
+          <source src="assets/video/sensum-showreel.mp4?v=20261129" type="video/mp4">
         </video>
       </article>
+    </div>
+    <div class="why-work__video-controls" role="group" aria-label="Showreel controls" hidden>
+      <button type="button" data-video-control="sound" aria-label="Unmute showreel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H3v6h3l5 4z"/>
+          <path class="video-icon--muted" d="m16 9 6 6m0-6-6 6"/>
+          <path class="video-icon--audible" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>
+        </svg>
+      </button>
+      <button type="button" data-video-control="playback" aria-label="Play showreel">
+        <svg class="why-work__video-progress" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="23.25" pathLength="100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 24 24)"/>
+        </svg>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path class="video-icon--play" d="M8 5v14l11-7z"/>
+          <path class="video-icon--pause" d="M7 5h3v14H7zm7 0h3v14h-3z"/>
+        </svg>
+      </button>
     </div>
   </div>
 </section>

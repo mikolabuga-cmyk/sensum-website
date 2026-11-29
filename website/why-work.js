@@ -1,15 +1,54 @@
-import { createCardSurfaces } from './why-work-surface.js?v=20261119-native-video';
+import { createCardSurfaces } from './why-work-surface.js?v=20261127-showreel-corner';
 import { cardOrbitPose, cardPointerPose, cardFloatPose } from './why-work-orbit.js?v=20261105-gallery-exit';
 
 (async () => {
   const section = document.querySelector('.why-work');
-  if (!section || !window.gsap || !window.ScrollTrigger) return;
-  gsap.registerPlugin(ScrollTrigger);
+  if (!section) return;
   const narrative = section.closest('.narrative');
   const scene = section.querySelector('.why-work__scene');
   const cards = [...section.querySelectorAll('.benefit-card')];
   const video = cards.at(-1)?.querySelector('video');
   const motionControl = document.querySelector('.motion-toggle');
+  const controls = section.querySelector('.why-work__video-controls');
+  let playbackPreference;
+  let togglePlayback;
+  if (video && controls) {
+    const soundButton = controls.querySelector('[data-video-control="sound"]');
+    const playbackButton = controls.querySelector('[data-video-control="playback"]');
+    const progressRing = playbackButton.querySelector('.why-work__video-progress circle');
+    const updateProgress = () => {
+      const progress = Number.isFinite(video.duration) && video.duration > 0
+        ? Math.min(1, Math.max(0, video.currentTime / video.duration))
+        : 0;
+      progressRing.setAttribute('stroke-dashoffset', 100 * (1 - progress));
+    };
+    const updateControls = () => {
+      controls.toggleAttribute('data-audible', !video.muted);
+      controls.toggleAttribute('data-playing', !video.paused);
+      soundButton.setAttribute('aria-label', video.muted ? 'Unmute showreel' : 'Mute showreel');
+      playbackButton.setAttribute('aria-label', video.paused ? 'Play showreel' : 'Pause showreel');
+    };
+    soundButton.addEventListener('click', () => { video.muted = !video.muted; });
+    togglePlayback = () => {
+      playbackPreference = video.paused;
+      if (playbackPreference) video.play().catch(updateControls);
+      else video.pause();
+    };
+    playbackButton.addEventListener('click', togglePlayback);
+    video.addEventListener('click', togglePlayback);
+    for (const event of ['play', 'pause', 'volumechange', 'ended']) video.addEventListener(event, updateControls);
+    for (const event of ['timeupdate', 'durationchange', 'seeked', 'pause', 'ended', 'emptied']) {
+      video.addEventListener(event, updateProgress);
+    }
+    motionControl?.addEventListener('click', () => { playbackPreference = undefined; });
+    updateControls();
+    updateProgress();
+    video.parentElement.append(controls);
+    video.controls = false;
+    controls.hidden = false;
+  }
+  if (!window.gsap || !window.ScrollTrigger) return;
+  gsap.registerPlugin(ScrollTrigger);
   const finalCenter = (cards.length - 1 + 1.8) / (cards.length - 1 + 3.6);
   await document.fonts.ready;
   // Decode before creating GPU textures; a failed asset leaves the normal image layout.
@@ -18,8 +57,18 @@ import { cardOrbitPose, cardPointerPose, cardFloatPose } from './why-work-orbit.
   } catch { return; }
   const media = gsap.matchMedia();
   media.add('screen and (min-width: 1024px) and (min-height: 760px) and (prefers-reduced-motion: no-preference)', () => {
+    if (video && controls) {
+      controls.hidden = true;
+      scene.append(controls);
+    }
     const surfaces = createCardSurfaces(scene, cards, () => media.revert());
-    if (!surfaces) return;
+    if (!surfaces) {
+      if (video && controls) {
+        video.parentElement.append(controls);
+        controls.hidden = false;
+      }
+      return;
+    }
     section.dataset.floating = '';
     section.dataset.curved = '';
     if (video) section.dataset.videoExpansion = '';
@@ -70,17 +119,19 @@ import { cardOrbitPose, cardPointerPose, cardFloatPose } from './why-work-orbit.
     const lifts = cards.map(() => ({ amount: 0 }));
     let hovered = -1;
     const clamp = gsap.utils.clamp;
-    let spacing, rise, active = true, visible = false;
+    let spacing, rise, sceneWidth, sceneHeight, active = true, visible = false;
     const measure = () => {
-      spacing = scene.clientWidth * .60;
-      rise = Math.max(340, Math.min(scene.clientWidth * .33, 600)) / 1.45 * .42;
-      surfaces.resize(scene.clientWidth, scene.clientHeight);
+      sceneWidth = scene.clientWidth;
+      sceneHeight = scene.clientHeight;
+      spacing = sceneWidth * .60;
+      rise = Math.max(340, Math.min(sceneWidth * .33, 600)) / 1.45 * .42;
+      surfaces.resize(sceneWidth, sceneHeight);
     };
     measure();
     let frame = 0, elapsed = 0, lastTime = 0;
     let playing = false;
     const syncVideo = shouldPlay => {
-      if (!video || shouldPlay === playing) return;
+      if (!video || (shouldPlay === playing && (shouldPlay || video.paused))) return;
       playing = shouldPlay;
       if (shouldPlay) video.play().catch(() => { /* Retain the poster if autoplay is unavailable. */ });
       else video.pause();
@@ -97,9 +148,20 @@ import { cardOrbitPose, cardPointerPose, cardFloatPose } from './why-work-orbit.
         if (finalVideo) {
           for (const key of Object.keys(interaction)) interaction[key] *= 1 - expansion;
           surfaces.expand(index, expansion);
-          syncVideo(visible && !document.hidden && pose.opacity > .01 && motionControl?.dataset.paused !== 'true');
+          const wantsPlayback = playbackPreference ?? (motionControl?.dataset.paused !== 'true');
+          syncVideo(visible && !document.hidden && pose.opacity > .01 && wantsPlayback);
         }
         surfaces.set(index, pose, interaction);
+        if (finalVideo && controls) {
+          controls.hidden = pose.opacity <= .7 || pose.foreground < .85;
+          controls.toggleAttribute('data-expanded', expansion >= .99);
+          if (!controls.hidden) {
+            const corner = surfaces.bottomRight(index);
+            const inset = 16 + 8 * expansion;
+            controls.style.right = `max(${Math.max(inset, sceneWidth - corner.x + inset)}px, env(safe-area-inset-right))`;
+            controls.style.bottom = `max(${Math.max(inset, sceneHeight - corner.y + inset)}px, env(safe-area-inset-bottom))`;
+          }
+        }
       });
       surfaces.draw();
     };
@@ -118,7 +180,10 @@ import { cardOrbitPose, cardPointerPose, cardFloatPose } from './why-work-orbit.
     const visibility = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible) render();
-      else { cancelAnimationFrame(frame); frame = 0; lastTime = 0; syncVideo(false); }
+      else {
+        cancelAnimationFrame(frame); frame = 0; lastTime = 0; syncVideo(false);
+        if (controls) controls.hidden = true;
+      }
     });
     visibility.observe(scene);
     const tabVisibility = () => {
@@ -135,14 +200,27 @@ import { cardOrbitPose, cardPointerPose, cardFloatPose } from './why-work-orbit.
     const move = event => {
       if (!active || event.pointerType === 'touch') return;
       const bounds = scene.getBoundingClientRect();
-      hover(surfaces.hit((event.clientX - bounds.left) / bounds.width * 2 - 1, (event.clientY - bounds.top) / bounds.height * 2 - 1));
+      const index = surfaces.hit((event.clientX - bounds.left) / bounds.width * 2 - 1, (event.clientY - bounds.top) / bounds.height * 2 - 1);
+      hover(index);
+      scene.classList.toggle('is-showreel-hovered', index === cards.length - 1 && controls?.hidden === false);
       gsap.to(pointer, {
         x: clamp(-1, 1, (event.clientX - bounds.left) / bounds.width * 2 - 1),
         y: clamp(-1, 1, (event.clientY - bounds.top) / bounds.height * 2 - 1),
         duration: .5, ease: 'power2.out', overwrite: true, onUpdate: render,
       });
     };
-    const leave = () => { hover(-1); gsap.to(pointer, { x: 0, y: 0, duration: .5, overwrite: true, onUpdate: render }); };
+    const leave = () => {
+      scene.classList.remove('is-showreel-hovered');
+      hover(-1);
+      gsap.to(pointer, { x: 0, y: 0, duration: .5, overwrite: true, onUpdate: render });
+    };
+    const clickVideo = event => {
+      if (!togglePlayback || controls.hidden || event.target !== scene) return;
+      const bounds = scene.getBoundingClientRect();
+      const index = surfaces.hit((event.clientX - bounds.left) / bounds.width * 2 - 1, (event.clientY - bounds.top) / bounds.height * 2 - 1);
+      if (index === cards.length - 1) togglePlayback();
+    };
+    scene.addEventListener('click', clickVideo);
     scene.addEventListener('pointermove', move);
     scene.addEventListener('pointerleave', leave);
     render();
@@ -177,6 +255,15 @@ import { cardOrbitPose, cardPointerPose, cardFloatPose } from './why-work-orbit.
       delete section.dataset.curved;
       delete section.dataset.videoExpansion;
       syncVideo(false);
+      if (video && controls) {
+        video.parentElement.append(controls);
+        controls.hidden = false;
+        controls.removeAttribute('data-expanded');
+        controls.style.removeProperty('right');
+        controls.style.removeProperty('bottom');
+      }
+      scene.classList.remove('is-showreel-hovered');
+      scene.removeEventListener('click', clickVideo);
       scene.removeEventListener('pointermove', move);
       scene.removeEventListener('pointerleave', leave);
       gsap.killTweensOf([pointer, ...lifts]);

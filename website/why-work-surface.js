@@ -105,6 +105,7 @@ export function createCardSurfaces(host, cards, onContextLost) {
     canvas.setAttribute('aria-hidden', 'true');
     host.append(canvas);
     const raycaster = new THREE.Raycaster();
+    const corner = new THREE.Vector3();
     const lost = event => { event.preventDefault(); onContextLost(); };
     canvas.addEventListener('webglcontextlost', lost);
     return {
@@ -144,6 +145,16 @@ export function createCardSurfaces(host, cards, onContextLost) {
         group.visible = pose.opacity > .001;
         mesh.material.opacity = pose.opacity;
       },
+      bottomRight(index) {
+        const { mesh } = surfaces[index];
+        const positions = mesh.geometry.attributes.position;
+        corner.fromBufferAttribute(positions, positions.count - 1);
+        mesh.localToWorld(corner).project(camera);
+        return {
+          x: (corner.x + 1) * viewportWidth / 2,
+          y: (1 - corner.y) * viewportHeight / 2,
+        };
+      },
       draw() {
         for (const surface of surfaces) {
           const { video, videoTexture, mesh } = surface;
@@ -163,6 +174,7 @@ export function createCardSurfaces(host, cards, onContextLost) {
         renderer.render(world, camera);
       },
       hit(x, y) {
+        world.updateMatrixWorld();
         raycaster.setFromCamera(new THREE.Vector2(x, -y), camera);
         const hits = raycaster.intersectObjects(surfaces.filter(s => s.group.visible && s.mesh.material.opacity > .7).map(s => s.mesh));
         return hits[0]?.object.userData.cardIndex ?? -1;
