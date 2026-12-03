@@ -57,6 +57,18 @@ for(const file of cases){
  const navigation=expand('navigation').replace(/href="#/g,'href="../#');
  const footer=expand('footer').replace("Let's build together",escapeHtml(cta));
  const values={title:escapeHtml(title),description:escapeHtml(description),navigation,footer,content:source.slice(meta[0].length).trimEnd()};
+ // A case may bring its own files only for live product UI: case-<slug>.css/.js, nothing else,
+ // and that CSS may not restyle the shared template (case.css owns layout, diagrams and figures).
+ const slug=file.replace(/\.html$/,'');
+ for(const [,url] of source.matchAll(/<(?:link|script)\b[^>]*(?:href|src)="([^"]+)"/g)){
+  if(!new RegExp(`^\\.\\./case-${slug}\\.(css|js)(\\?|$)`).test(url))throw Error(`cases/${file} may only load ../case-${slug}.css or .js, not ${url}`);
+ }
+ const own=path.join(root,`case-${slug}.css`);
+ if(fs.existsSync(own)){
+  const css=fs.readFileSync(own,'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
+  const bad=[...css.matchAll(/([^{}]+)\{/g)].map(m=>m[1].trim()).filter(sel=>!sel.startsWith('@')&&/\.(case-|decision)/.test(sel));
+  if(bad.length)throw Error(`case-${slug}.css restyles the shared case template; move these rules to case.css: ${bad.join(' | ')}`);
+ }
  if(source.includes('case-tbd'))console.warn(`Placeholder figures remain in cases/${file}; replace or remove them before publishing.`);
  output('work/'+file,shell.replace(/\{\{(\w+)\}\}/g,(_,key)=>values[key]));
 }

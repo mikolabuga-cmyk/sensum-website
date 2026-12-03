@@ -41,6 +41,9 @@ The palette holds only colours that are visible on the live website. A value use
 | `--color-text-secondary` | `#5b676f` | Work subtitles |
 | `--color-accent` | `#405d78` | Keyboard focus rings; 7% tint behind the mobile menu button. Interaction feedback only, not a brand accent |
 | `--color-accent-soft` | `#aebed2` | Text selection highlight |
+| `--color-status-problem` | `#d9542f` | Case studies: flagged fields, problem stages, note markers. A status, not a brand accent |
+| `--color-status-problem-ink` | `#c2462a` | Case studies: problem labels and figures on light surfaces |
+| `--color-status-problem-soft` | `#fdf3ef` | Case studies: fill behind a flagged field or note |
 
 ### Inverse roles
 
@@ -144,6 +147,18 @@ All icons are `aria-hidden`; the adjacent text carries the meaning. New icons sh
 | Why us | Dark block expands from a square, then three benefits with animated dot icons | Entrance, settled, mobile, reduced motion |
 | Footer | “Let’s build together”, CTA, particle wordmark, legal row | Assembling, settled, pointer, reduced motion, forced colours (plain text) |
 | Text reveal | Accessible unsplit copy with decorative character spans | Start, middle, end, reverse scroll, static fallback |
+
+### Case studies
+
+A case is `cases/<slug>.html` inside `cases/_shell.html`, built to `work/<slug>.html`. Everything visible comes from `case.css`: hero with facts and 3 or 4 outcome figures (`.case-stats--compare` for before → after values), media on the neutral mat (`--case-panel`), the inverse key question, decisions beside their evidence, before/after, diagrams and the closing card with a service orb. Product UI is shown as video or images.
+
+| Block | Use |
+| --- | --- |
+| `.case-diagram` | Mat for evidence drawn as text, usually in “Where it started” |
+| `.case-annotated` | The old form as a card; flagged fields numbered, each note beside its field (one `.case-annotated__row` per field) |
+| `.case-journey` | Stages along one bar with a quote and a figure each; `.is-problem` marks where people dropped off, `.is-end` the final stage |
+
+A case may add `case-<slug>.css` and `.js` only for live product UI, such as a coded prototype. Those files never restyle the template: the build stops if they contain `.case-…` or `.decision…` selectors, and a case page may load no other files. A pattern that a second case needs moves into `case.css`.
 
 ### Section inventory (live order)
 

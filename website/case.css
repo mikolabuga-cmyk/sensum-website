@@ -1,6 +1,6 @@
 /* Case study pages. Built from the shared tokens: paper surfaces, one inverse
    chapter, Google Sans at 400. Colour comes from the product media only. */
-.case-page { background: var(--color-gallery-surface); color: var(--color-text); }
+.case-page { --case-panel: #e9e8e3; background: var(--color-gallery-surface); color: var(--color-text); }
 
 /* The homepage paper (why-work.css), drawn so that no join can show:
    - one continuous 4px dot grid across the whole page, anchored to its bottom
@@ -71,7 +71,7 @@
 /* Media: real product on a neutral rounded mat */
 .case-media { padding: clamp(40px, 4.5vw, 80px) var(--gutter) 0; }
 .case-section .case-media { padding-inline: 0; }
-.case-media img, .case-media video { border-radius: 24px; border: 1px solid rgb(26 37 48 / .08); background: #e9e8e3; }
+.case-media img, .case-media video { border-radius: 24px; border: 1px solid rgb(26 37 48 / .08); background: var(--case-panel); }
 .case-media figcaption { margin-top: 14px; font-size: 14px; line-height: 1.4; color: var(--color-text-secondary); }
 
 /* A screenshot that carries its own device frame: match its corner so no dark tips show. */
@@ -97,7 +97,7 @@
 .decision--key .decision__copy { display: grid; gap: 14px; position: sticky; top: 112px; }
 .decision__status { width: fit-content; padding: 5px 12px; border-radius: var(--radius-pill); background: var(--color-control-primary); color: #fff; font-size: 13px; line-height: 1.4; }
 .decision__compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-.decision__compare figure { padding: clamp(12px, 1.4vw, 20px); border-radius: 24px; background: #e9e8e3; }
+.decision__compare figure { padding: clamp(12px, 1.4vw, 20px); border-radius: 24px; background: var(--case-panel); }
 .decision__compare figure + figure { background: #f1e6cf; }
 .decision__compare figcaption { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 14px; line-height: 1.4; }
 .decision__compare figcaption b { font-weight: var(--weight-medium); }
@@ -117,10 +117,11 @@
 .decision__meta { display: grid; gap: 14px; margin-top: 10px !important; }
 .decision__meta dt { font-size: 14px; line-height: 1.4; color: var(--color-text-secondary); }
 .decision__meta dd { margin-top: 2px; font-size: 16px; line-height: 1.55; color: var(--color-text-support); }
-.decision__visual { padding: clamp(16px, 2.4vw, 40px); border-radius: 24px; background: #e9e8e3; }
+.decision__visual { padding: clamp(16px, 2.4vw, 40px); border-radius: 24px; background: var(--case-panel); }
 .decision__visual img { border-radius: 12px; box-shadow: 0 24px 60px rgb(26 37 48 / .10); }
 .decision__visual--narrow img { max-width: 720px; margin-inline: auto; }
 .decision__visual--slim img { max-width: 440px; margin-inline: auto; }
+.decision__visual--device { display: flex; justify-content: center; align-items: center; }
 .decision__visual--cutout img { border-radius: 0; box-shadow: none; filter: drop-shadow(0 20px 28px rgb(26 37 48 / .14)); }
 
 /* Closing: one statement on the dark block used by "Why sensum?" on the homepage */
@@ -160,7 +161,65 @@
 .case-stats dt { font-family: var(--font-display); font-size: clamp(40px, 4.4vw, 72px); line-height: 1; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
 .case-stats dd { margin-top: 12px; max-width: 24ch; font-size: 15px; line-height: 1.45; color: var(--color-text-secondary); }
 .case-stats--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Before → after figures are long, so they set a little smaller and never wrap. */
+.case-stats.case-stats--compare dt { font-size: clamp(40px, 4.4vw, 80px); white-space: nowrap; }
 .case-note { max-width: 78ch; margin-top: 32px !important; font-size: 14px; line-height: 1.5; color: var(--color-text-secondary); }
+
+/* Diagrams: evidence drawn as text on the neutral mat, for "Where it started". */
+.case-diagram { margin-top: clamp(40px, 4.5vw, 72px); padding: clamp(24px, 4vw, 56px); border-radius: 24px; background: var(--case-panel); }
+
+/* Annotated form: the old form as a white card, flagged fields numbered,
+   each note beside its field. One row = one field and its optional note. */
+.case-annotated { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 420px); justify-content: center; column-gap: clamp(24px, 5vw, 88px); }
+.case-annotated__row { display: contents; }
+.case-annotated__title, .case-annotated__field, .case-annotated__action { grid-column: 1; margin: 0; background: var(--color-surface); }
+.case-annotated__title { padding: 14px 14px 8px; border-radius: 16px 16px 0 0; font-size: 12px; line-height: 1.4; color: var(--color-text-secondary); }
+.case-annotated__field { position: relative; display: block; padding: 3px 14px; }
+.case-annotated__field span { display: block; padding: 8px 10px; border-radius: 6px; border: 1px solid rgb(26 37 48 / .14); font-size: 13px; line-height: 1.4; color: var(--color-text-support); }
+.case-annotated__action { padding: 8px 14px 14px; border-radius: 0 0 16px 16px; }
+.case-annotated__action span { display: block; padding: 11px; border-radius: 6px; background: rgb(26 37 48 / .2); color: var(--color-surface); text-align: center; font-size: 13px; font-weight: var(--weight-medium); }
+.case-annotated__flag { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--color-status-problem); color: var(--color-surface); font-size: 12px; font-style: normal; font-weight: var(--weight-medium); line-height: 1; }
+.case-annotated__row--flagged .case-annotated__field span { padding-right: 36px; border-color: var(--color-status-problem); background: var(--color-status-problem-soft); }
+.case-annotated__field .case-annotated__flag { position: absolute; right: 22px; top: 50%; margin-top: -11px; }
+.case-annotated__note { position: relative; grid-column: 2; align-self: start; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; height: 0; overflow: visible; padding-top: 10px; }
+.case-annotated__note::before { content: ""; position: absolute; top: 21px; right: 100%; width: clamp(24px, 5vw, 88px); border-top: 1.5px dashed var(--color-status-problem); }
+.case-annotated__note h4 { margin: 0 0 4px; font-size: 19px; font-weight: var(--weight-medium); line-height: 1.3; letter-spacing: -.02em; }
+.case-annotated__note p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--color-text-support); }
+@media (max-width: 960px) {
+  .case-annotated { grid-template-columns: minmax(0, 1fr); }
+  .case-annotated__note { grid-column: 1; grid-template-columns: minmax(0, 1fr); height: auto; padding: 3px 14px 6px; background: var(--color-surface); }
+  .case-annotated__note::before, .case-annotated__note > .case-annotated__flag { display: none; }
+  .case-annotated__note > div { padding: 12px 14px; border-radius: 10px; background: var(--color-status-problem-soft); }
+  .case-annotated__note h4 { font-size: 16px; }
+  .case-annotated__note p { font-size: 14px; }
+}
+
+/* Journey: stages along one bar. Each stage draws its own stretch of the bar and
+   its marker, so any number of stages works; problem stages turn the status colour. */
+.case-journey { margin-top: clamp(32px, 3.5vw, 52px); }
+.case-diagram > .case-journey:first-child { margin-top: 0; }
+.case-journey__head { display: flex; justify-content: space-between; gap: 16px; margin: 0 0 14px; font-size: 15px; line-height: 1.4; color: var(--color-text-support); }
+.case-journey__head b { font-weight: var(--weight-medium); color: var(--color-text); }
+.case-journey__head em { margin-left: 6px; font-style: normal; font-weight: var(--weight-medium); color: var(--color-status-problem-ink); }
+.case-journey__stages { --stage: var(--color-text); display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin: 0; padding: 0; list-style: none; }
+.case-journey__stages li { --stage: var(--color-text); position: relative; padding: 30px 8px 0; text-align: center; }
+.case-journey__stages li::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 14px; background: var(--stage); }
+.case-journey__stages li:first-child::before { border-radius: 7px 0 0 7px; }
+.case-journey__stages li:last-child::before { border-radius: 0 7px 7px 0; }
+.case-journey__stages li::after { content: ""; position: absolute; top: -1px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 3px solid var(--stage); background: var(--color-surface); box-sizing: border-box; }
+.case-journey__stages .is-problem { --stage: var(--color-status-problem); }
+.case-journey__stages .is-end::before { background: rgb(26 37 48 / .14); }
+.case-journey__stages b { display: block; font-size: 16px; font-weight: var(--weight-medium); }
+.case-journey__stages .is-problem b { color: var(--color-status-problem-ink); }
+.case-journey__stages q { display: block; margin-top: 4px; font-size: 14px; line-height: 1.4; color: var(--color-text-secondary); quotes: "\201C" "\201D"; }
+.case-journey__stages small { display: block; margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--color-text-support); }
+@media (max-width: 760px) {
+  .case-journey__head { flex-direction: column; gap: 4px; }
+  .case-journey__stages { grid-auto-flow: row; gap: 14px; margin-top: 20px; }
+  .case-journey__stages li { padding: 0 0 0 22px; text-align: left; }
+  .case-journey__stages li::before { display: none; }
+  .case-journey__stages li::after { top: 4px; left: 0; width: 12px; height: 12px; margin-left: 0; }
+}
 
 @media (max-width: 960px) {
   .case-facts, .case-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 24px; }
@@ -174,6 +233,9 @@
 @media (max-width: 760px) {
   .case { padding-top: 86px; }
   .decision__compare, .decision-rows, .decision-rows--3 { grid-template-columns: minmax(0, 1fr); }
+  .case-stats.case-stats--compare { grid-template-columns: minmax(0, 1fr); }
+  .case-stats.case-stats--compare dt { font-size: 44px; }
+  .case-diagram { border-radius: 16px; }
   .case-media img, .case-media video, .decision__compare figure, .decision__visual { border-radius: 16px; }
   .case-media--device img { border-radius: 3.2% / 5.05%; }
 }

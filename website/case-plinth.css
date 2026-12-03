@@ -1,6 +1,7 @@
-/* Plinth case study: the coded mobile UI (prototype and phone screens), the annotated old form
-   and the customer journey. Everything is scoped to .plinth so it cannot touch other pages. */
-  .plinth .proto-stage { position: relative; display: flex; justify-content: center; padding: clamp(40px, 5vw, 72px) 24px; border-radius: 28px; background: #ebeae5; overflow: hidden; }
+/* Plinth case study: only the coded product UI (the hero prototype and the phone screens).
+   Layout, diagrams and figures come from case.css; nothing here may restyle the case template.
+   Everything is scoped to .plinth so it cannot touch other pages. */
+  .plinth .proto-stage { position: relative; display: flex; justify-content: center; padding: clamp(40px, 5vw, 72px) 24px; border-radius: 24px; background: var(--case-panel); overflow: hidden; }
   .plinth .proto-steps { position: absolute; top: clamp(40px, 5vw, 72px); left: clamp(24px, 4vw, 64px); margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; counter-reset: st; }
   .plinth .proto-steps li { counter-increment: st; font-size: 15px; color: var(--color-text-secondary); transition: color .3s; }
   .plinth .proto-steps button { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
@@ -10,49 +11,6 @@
   .plinth .proto-steps li.on { color: var(--color-text); }
   .plinth .proto-steps li.on button::before { background: var(--color-text); border-color: var(--color-text); color: #fff; }
   .plinth .proto-steps li.done button::before { content: "✓"; background: #fff; border-color: #fff; color: var(--color-text); }
-  /* Where it started: the old form, three problems, one drop-off bar */
-  .plinth .oldform { margin-top: clamp(32px, 4vw, 56px); padding: clamp(24px, 4vw, 56px); border-radius: 28px; background: #ebeae5; }
-  .plinth .of-funnel { margin-top: clamp(28px, 3vw, 44px); }
-  .plinth .of-bar { height: 14px; border-radius: 7px; background: #d7d6d0; overflow: hidden; }
-  .plinth .of-bar span { display: block; height: 100%; min-width: 14px; border-radius: 7px; background: #d9542f; }
-  .plinth .of-legend { display: flex; justify-content: space-between; gap: 16px; margin-top: 12px; font-size: 15px; color: var(--color-text-support); }
-  .plinth .of-legend span:last-child { text-align: right; }
-  .plinth .of-legend b { font-weight: 500; color: var(--color-text); }
-  .plinth .of-legend em { margin-left: 6px; font-style: normal; font-weight: 500; color: #c2462a; }
-  .plinth .of-funnel p { margin: 10px 0 0; font-size: 14px; color: var(--color-text-secondary); }
-  @media (max-width: 960px) {
-    .plinth .of-legend { flex-direction: column; gap: 4px; }
-    .plinth .of-legend span:last-child { text-align: left; }
-  }
-  .plinth .af { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); column-gap: clamp(24px, 5vw, 88px); row-gap: 0; }
-  .plinth .af-top { grid-column: 1; margin: 0; padding: 14px 14px 8px; border-radius: 16px 16px 0 0; background: #fff; font-size: 12px; color: var(--color-text-secondary); }
-  .plinth .af-f { position: relative; grid-column: 1; padding: 3px 14px; background: #fff; }
-  .plinth .af-f label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--color-text); }
-  .plinth .af-f span { display: block; padding: 8px 10px; border-radius: 6px; border: 1px solid #dddcd6; font-size: 13px; color: var(--color-text-support); }
-  .plinth .af-bad span { border-color: #d9542f; background: #fdf3ef; }
-  .plinth .af-f i, .plinth .af-c i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #d9542f; color: #fff; font-size: 12px; font-style: normal; font-weight: 600; }
-  .plinth .af-f i { position: absolute; right: 22px; top: 50%; margin-top: -11px; }
-  .plinth .af-bad span { padding-right: 36px; }
-  .plinth .af-c { padding-bottom: 0; }
-  .plinth .af-c h4 { font-size: 17px; }
-  .plinth .af-btn { grid-column: 1; padding: 8px 14px 14px; border-radius: 0 0 16px 16px; background: #fff; }
-  .plinth .af-btn::before { content: "Calculate"; display: block; padding: 11px; border-radius: 6px; background: #c9c8c2; color: #fff; text-align: center; font-size: 13px; font-weight: 500; }
-  .plinth .af-btn { font-size: 0; }
-  .plinth .af-c { position: relative; grid-column: 2; align-self: start; height: 0; overflow: visible; padding-top: 10px; display: grid; grid-template-columns: 22px 1fr; gap: 12px; max-width: 420px; }
-  .plinth .af-c::before { content: ""; position: absolute; top: 21px; right: 100%; width: clamp(24px, 5vw, 88px); border-top: 1.5px dashed #d9542f; margin-right: 0; }
-  .plinth .af-c h4 { margin: 0 0 4px; font-size: 19px; font-weight: 500; letter-spacing: -.02em; }
-  .plinth .af-c p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--color-text-support); }
-  @media (max-width: 960px) {
-    .plinth .af { grid-template-columns: minmax(0, 1fr); }
-    .plinth .af > * { grid-row: auto !important; grid-column: 1 !important; }
-    .plinth .af-c { max-width: none; height: auto; margin: 0; padding: 3px 14px 6px; background: #fff; }
-    .plinth .af-c > div { padding: 12px 14px; border-radius: 10px; background: #fdf3ef; }
-    .plinth .af-c { grid-template-columns: minmax(0, 1fr); }
-    .plinth .af-c > i { display: none; }
-    .plinth .af-c h4 { font-size: 16px; }
-    .plinth .af-c p { font-size: 14px; }
-    .plinth .af-c::before { display: none; }
-  }
   /* Plinth mobile UI kit (phones in the hero, prototype, before/after and result) */
   .plinth .phone { position: relative; width: 320px; flex: none; padding: 11px; border-radius: 50px; background: #16171a; box-shadow: 0 40px 80px rgb(26 37 48 / .18), inset 0 0 0 1px #3a3b3e, inset 0 0 0 3px #16171a, inset 0 0 0 4px #2c2d31; }
   .plinth .phone::before { content: ""; position: absolute; z-index: 5; top: 21px; left: 50%; width: 88px; height: 25px; margin-left: -44px; border-radius: 14px; background: #000; }
@@ -432,9 +390,6 @@
   .plinth .u-dock .row2, .plinth .phone--s .u-dock .row2 { grid-template-columns: 44px 1fr; }
   .plinth .u-ghost, .plinth .phone--s .u-ghost { width: 44px; height: 44px; }
 
-  /* Fit to the site's case layout */
-  .plinth .proto-stage { background: #e9e8e3; border-radius: 24px; }
-  .plinth .oldform { margin-top: clamp(40px, 4.5vw, 72px); border-radius: 24px; background: #e9e8e3; }
 
   /* Floating feature snapshots around the hero phone (after the home.ai hero): widget cards cluster
      around the phone, one tucks behind it, one sits faded in the back; they stay still and slightly faded. */
@@ -485,41 +440,12 @@
   .plinth .pf-ring div { position: absolute; inset: 0; display: grid; place-content: center; }
   .plinth .pf-ring strong { font-size: 34px; font-weight: 400; letter-spacing: -.05em; line-height: 1; }
   @media (max-width: 1180px) { .plinth .pf-layer { display: none; } }
-  /* The customer journey, laid along the drop-off bar under the old form */
-  .plinth .jbar { margin-top: clamp(32px, 3.5vw, 52px); }
-  .plinth .jbar-head { display: flex; justify-content: space-between; gap: 16px; margin: 0 0 14px; font-size: 15px; color: var(--color-text-support); }
-  .plinth .jbar-head b { font-weight: 500; color: var(--color-text); }
-  .plinth .jbar-head em { margin-left: 6px; font-style: normal; font-weight: 500; color: #c2462a; }
-  .plinth .jbar-track { position: relative; height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--color-text) 0 40%, #d9542f 40% 80%, #d7d6d0 80%); }
-  .plinth .jbar-track i { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff; border: 3px solid var(--color-text); box-sizing: border-box; }
-  .plinth .jbar-track i.h { border-color: #d9542f; }
-  .plinth .jbar-stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 16px 0 0; padding: 0; list-style: none; }
-  .plinth .jbar-stages li { padding: 0 8px; text-align: center; }
-  .plinth .jbar-stages b { display: block; font-size: 16px; font-weight: 500; }
-  .plinth .jbar-stages li.h b { color: #c2462a; }
-  .plinth .jbar-stages q { display: block; margin-top: 4px; font-size: 14px; line-height: 1.4; color: var(--color-text-secondary); quotes: "\201C" "\201D"; }
-  .plinth .jbar-stages small { display: block; margin-top: 6px; font-size: 13px; color: var(--color-text-support); }
-  @media (max-width: 760px) {
-    .plinth .jbar-head { flex-direction: column; gap: 4px; }
-    .plinth .jbar-track i { display: none; }
-    .plinth .jbar-stages { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 20px; }
-    .plinth .jbar-stages li { position: relative; padding: 0 0 0 22px; text-align: left; }
-    .plinth .jbar-stages li::before { content: ""; position: absolute; left: 0; top: 4px; width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--color-text); box-sizing: border-box; }
-    .plinth .jbar-stages li.h::before { border-color: #d9542f; }
-  }
-  .plinth .decision__visual { display: flex; justify-content: center; align-items: center; min-height: 640px; }
-  /* The old form and its callouts sit together in the middle of the panel on wide screens */
-  @media (min-width: 961px) { .plinth .af { grid-template-columns: minmax(0, 320px) minmax(0, 420px); justify-content: center; } }
-  /* The before-and-after figures are long, so they get a little less size than single numbers */
-  .plinth .case-stats.case-stats--hero dt { font-size: clamp(40px, 4.4vw, 80px); white-space: nowrap; }
-  @media (max-width: 760px) { .plinth .case-stats.case-stats--hero { grid-template-columns: minmax(0, 1fr); } .plinth .case-stats.case-stats--hero dt { font-size: 44px; } }
   @media (max-width: 960px) {
     .plinth .proto-stage { flex-direction: column; align-items: center; }
     .plinth .proto-steps { position: static; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; margin-bottom: 24px; }
     .plinth .proto-steps li { font-size: 13px; }
     .plinth .proto-steps button { gap: 8px; }
     .plinth .proto-steps button::before { width: 24px; height: 24px; font-size: 11px; }
-    .plinth .decision__visual { min-height: 0; }
   }
   @media (max-width: 520px) {
     .plinth .phone { width: 300px; }
