@@ -16,6 +16,8 @@ npm run storybook                               # component library on port 6006
 npm run build-storybook                         # static library in storybook/
 ```
 
+Case study pages follow [cases/README.md](cases/README.md).
+
 Edit `components/*.html`, never `index.html`: `components/page.html` includes partials with `<!-- component:name -->` and the build writes `index.html` and `design-system/previews/*.html`.
 
 ## Page sequence

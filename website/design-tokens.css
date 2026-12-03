@@ -9,6 +9,10 @@
   --color-text-support: #17283b;
   --color-accent: #405d78; /* Keyboard focus ring; mobile menu button tint. */
   --color-accent-soft: #aebed2; /* Text selection highlight. */
+  /* Status, not brand: marks where an old product failed in a case study. */
+  --color-status-problem: #d9542f;
+  --color-status-problem-ink: #c2462a; /* Problem text on light surfaces. */
+  --color-status-problem-soft: #fdf3ef; /* Fill behind a flagged field or note. */
 
   /* Approved inverse surfaces and interaction roles. */
   --color-inverse-canvas: #080808;

@@ -42,4 +42,36 @@ for(const name of [...names,'navigation-dark']){
  const style=`body{background:${dark?'var(--color-inverse-canvas)':'var(--color-section)'}} ${name.startsWith('navigation')?'.header-chrome{position:relative!important}body{min-height:400px}':''}`;
  output('design-system/previews/'+name+'.html',`<!doctype html><html ${attributes}><head><base href="../../">${previewHead}<style>${style}</style></head><body>${['hero-v4','site-loader'].includes(name)?expand('site-loader')+expand('navigation'):''}<main id="main">${markup}</main></body></html>`);
 }
-console.log(`${check?'Verified':'Built'} homepage and ${names.length} component previews.`);
+// Case studies: cases/<slug>.html is the content; cases/_shell.html is the page around it.
+// Pages are written to work/<slug>.html and share the homepage header and footer.
+const caseDir=path.join(root,'cases');
+const shell=fs.readFileSync(path.join(caseDir,'_shell.html'),'utf8');
+const escapeHtml=text=>text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const cases=fs.readdirSync(caseDir).filter(n=>n.endsWith('.html')&&!n.startsWith('_'));
+for(const file of cases){
+ const source=fs.readFileSync(path.join(caseDir,file),'utf8');
+ const meta=source.match(/^<!-- case: (\{.*\}) -->\n/);
+ if(!meta)throw Error('Missing case metadata comment: cases/'+file);
+ const {title,description,cta}=JSON.parse(meta[1]);
+ // Section links in the shared header point back at the homepage.
+ const navigation=expand('navigation').replace(/href="#/g,'href="../#');
+ const footerSource=expand('footer'), footerHeading=/<h2 class="type-heading" id="footer-heading"[^>]*>[\s\S]*?<\/h2>/;
+ if(!footerHeading.test(footerSource))throw Error('Footer heading not found: the case CTA cannot replace it');
+ const footer=footerSource.replace(footerHeading,`<h2 class="type-heading" id="footer-heading">${escapeHtml(cta)}</h2>`);
+ const values={title:escapeHtml(title),description:escapeHtml(description),navigation,footer,content:source.slice(meta[0].length).trimEnd()};
+ // A case may bring its own files only for live product UI: case-<slug>.css/.js, nothing else,
+ // and that CSS may not restyle the shared template (case.css owns layout, diagrams and figures).
+ const slug=file.replace(/\.html$/,'');
+ for(const [,url] of source.matchAll(/<(?:link|script)\b[^>]*(?:href|src)="([^"]+)"/g)){
+  if(!new RegExp(`^\\.\\./case-${slug}\\.(css|js)(\\?|$)`).test(url))throw Error(`cases/${file} may only load ../case-${slug}.css or .js, not ${url}`);
+ }
+ const own=path.join(root,`case-${slug}.css`);
+ if(fs.existsSync(own)){
+  const css=fs.readFileSync(own,'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
+  const bad=[...css.matchAll(/([^{}]+)\{/g)].map(m=>m[1].trim()).filter(sel=>!sel.startsWith('@')&&/\.(case-|decision)/.test(sel));
+  if(bad.length)throw Error(`case-${slug}.css restyles the shared case template; move these rules to case.css: ${bad.join(' | ')}`);
+ }
+ if(source.includes('case-tbd'))console.warn(`Placeholder figures remain in cases/${file}; replace or remove them before publishing.`);
+ output('work/'+file,shell.replace(/\{\{(\w+)\}\}/g,(_,key)=>values[key]));
+}
+console.log(`${check?'Verified':'Built'} homepage, ${names.length} component previews and ${cases.length} case ${cases.length===1?'study':'studies'}.`);
