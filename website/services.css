@@ -1,12 +1,13 @@
 /* Editorial service rows with a decorative hover preview. */
 .services-stack {
+  --services-edge-padding: var(--space-35);
   --service-hover-background: var(--color-inverse-active);
   --services-ink: var(--color-inverse-text);
   --services-muted: var(--color-inverse-muted);
   margin: 0; padding: 0; color: var(--services-ink); background: var(--color-inverse-canvas);
   color-scheme: dark; scroll-margin-top: 96px;
 }
-.services-header { padding: 44px var(--gutter); }
+.services-header { padding: var(--services-edge-padding) var(--gutter) 64px; }
 .services-header h2 { margin: 0; font-weight: 400; color: var(--services-ink); }
 .service-panel { border-top: 0; scroll-margin-top: 96px; transition: background-color var(--motion-duration-service-background) ease; }
 .service-panel:focus-visible { outline: 2px solid var(--services-ink); outline-offset: -3px; }
@@ -44,7 +45,7 @@
 }
 @media (max-width: 760px) {
   .service-panel__preview { display: none; }
-  .services-header { padding-block: 32px; }
+  .services-header { padding-block-end: 48px; }
   .service-panel__inner { grid-template-columns: 1fr; gap: var(--space-6); min-height: 0; padding-block: 40px; }
   .service-panel h3 { font-size: 32px; }
   .service-panel__description { justify-self: start; }
@@ -64,7 +65,7 @@
 /* Capability overview continues the dark section beneath the editorial rows. */
 .service-capabilities {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(20px, 3vw, 56px); padding: 120px var(--gutter) 140px;
+  gap: clamp(20px, 3vw, 56px); padding: 120px var(--gutter) var(--services-edge-padding);
 }
 .service-capabilities__column { min-width: 0; }
 .service-capabilities h3 {
@@ -75,7 +76,8 @@
 .service-capabilities ul { display: grid; gap: 16px; margin: 20px 0 0; padding: 0; list-style: none; }
 .service-capabilities li { font-size: 16px; line-height: 1.5; color: var(--services-muted); }
 @media (max-width: 900px) {
-  .service-capabilities { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 32px; padding-block: 72px; }
+  .services-stack { --services-edge-padding: var(--space-18); }
+  .service-capabilities { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 32px; padding-block-start: 72px; }
 }
 @media (max-width: 480px) {
   .service-capabilities { grid-template-columns: 1fr; }

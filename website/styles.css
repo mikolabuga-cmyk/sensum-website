@@ -1,5 +1,21 @@
 @font-face { font-family: "Google Sans"; src: url("assets/fonts/google-sans-variable.ttf") format("truetype"); font-weight: 400 700; font-style: normal; font-display: swap; }
 @font-face { font-family: "Google Sans"; src: url("assets/fonts/google-sans-variable-italic.ttf") format("truetype"); font-weight: 400 700; font-style: italic; font-display: swap; }
+@font-face {
+  font-family: "Google Sans";
+  src: url("assets/fonts/google-sans-variable-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-02FF, U+1E00-1EFF, U+2000-209F, U+20A0-20CF, U+2100-214F, U+2190-22FF, U+25A0-25FF;
+}
+@font-face {
+  font-family: "Google Sans";
+  src: url("assets/fonts/google-sans-variable-italic-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-02FF, U+1E00-1EFF, U+2000-209F, U+20A0-20CF, U+2100-214F, U+2190-22FF, U+25A0-25FF;
+}
 
 :root {
   color-scheme: light;
@@ -150,7 +166,7 @@ h1 em { font-style: normal; background: linear-gradient(#829eb8, #829eb8) left c
   .wordmark { font-size: 28px; }
   .header-actions { grid-column: 2; grid-row: 1; gap: 10px; }
   .menu-toggle:not([hidden]) { display: flex; }
-  .primary-nav { grid-column: 1 / -1; align-items: stretch; width: 100%; margin-top: 6px; background: var(--surface); border-color: #d5dce2; }
+  .primary-nav { grid-column: 1 / -1; align-items: stretch; flex-wrap: wrap; width: 100%; margin-top: 6px; background: var(--surface); border-color: #d5dce2; }
   .nav-item { position: static; flex: 1; }
   .nav-item > :is(summary, .nav-link) { gap: 14px; padding-inline: 11px; }
   .nav-panel { top: calc(100% - 10px); left: var(--gutter); right: var(--gutter); width: auto; transform: none; max-height: 65svh; padding: 22px; }
@@ -175,7 +191,7 @@ h1 em { font-style: normal; background: linear-gradient(#829eb8, #829eb8) left c
   .wordmark { font-size: 25px; }
   .button--header { padding-inline: 0; gap: 9px; font-size: 14px; }
   h1 { font-size: 37px; }
-  .nav-item > :is(summary, .nav-link) { gap: 8px; font-size: 15px; }
+  .nav-item > :is(summary, .nav-link) { justify-content: center; gap: 6px; padding-inline: 4px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .button { transition: none; }
@@ -819,15 +835,15 @@ html[data-contact-style="dots"] .site-header:has(.button--header:focus-visible) 
   opacity: var(--story-field, 0);
 }
 
-/* Hold the opening paragraph through its particle exit, then release to the gallery. */
-.narrative[data-opening-only="true"][data-opening-particles="active"] {
-  min-height: calc(var(--opening-stage-height, 100svh) + 85svh);
+/* Give the sticky opening its own scroll distance within the narrative. */
+.narrative[data-opening-only="true"][data-opening-particles="active"] > .narrative__opening-track {
+  min-height: calc(var(--opening-stage-height, 100svh) + var(--opening-scroll-distance, 85svh));
 }
 .narrative[data-opening-only="true"][data-opening-particles="active"] .narrative__stage {
   position: sticky; top: 0;
 }
 @media (prefers-reduced-motion: reduce), (forced-colors: active), print {
-  .narrative[data-opening-only="true"][data-opening-particles] { min-height: auto; }
+  .narrative[data-opening-only="true"][data-opening-particles] > .narrative__opening-track { min-height: auto; }
   .narrative[data-opening-only="true"][data-opening-particles] .narrative__stage { position: relative; }
 }
 

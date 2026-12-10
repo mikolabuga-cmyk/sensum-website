@@ -3,6 +3,7 @@
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const previews = document.querySelectorAll('.portfolio-project__preview');
+  let stopActivePreview;
   const reset = preview => {
     preview.dataset.hoverActive = 'false';
     preview.dataset.hoverTracking = 'false';
@@ -38,32 +39,33 @@
 
   function setupVideoPreview(preview, screen) {
     const video = screen.querySelector('video');
-    const canPlay = () => finePointer.matches && !reducedMotion.matches && !document.hidden;
-    let hovered = false;
-    const preload = () => { if (canPlay()) video.preload = 'auto'; };
+    const canHoverPlay = () => finePointer.matches && !reducedMotion.matches && !document.hidden;
     if (typeof IntersectionObserver === 'function') {
       const observer = new IntersectionObserver(([entry]) => {
-        if (entry.isIntersecting) preload();
-        else stop();
-      }, { rootMargin: '450px' });
+        if (!entry.isIntersecting) stop();
+      });
       observer.observe(preview);
-    } else preload();
+    }
 
     function stop() {
-      hovered = false;
+      if (stopActivePreview === stop) stopActivePreview = undefined;
       screen.removeAttribute('data-playing');
       video.pause();
     }
 
     preview.addEventListener('pointerenter', event => {
-      if (!canPlay() || event.pointerType === 'touch') return;
-      hovered = true;
-      if (video.currentTime > 0) video.currentTime = 0;
-      video.play().catch(() => {});
+      if (!canHoverPlay() || event.pointerType === 'touch') return;
+      stopActivePreview?.();
+      stopActivePreview = stop;
+      video.currentTime = 0;
+      video.play().catch(() => {
+        if (video.paused && stopActivePreview === stop) stop();
+      });
     });
     video.addEventListener('playing', () => {
-      if (hovered && canPlay()) screen.setAttribute('data-playing', '');
+      if (stopActivePreview === stop) screen.setAttribute('data-playing', '');
     });
+    video.addEventListener('ended', stop);
     preview.addEventListener('pointerleave', stop);
     preview.addEventListener('pointercancel', stop);
     window.addEventListener('blur', stop);

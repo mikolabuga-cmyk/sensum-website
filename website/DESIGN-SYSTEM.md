@@ -136,7 +136,7 @@ All icons are `aria-hidden`; the adjacent text carries the meaning. New icons sh
 
 | Component | Content and behaviour | Required review states |
 | --- | --- | --- |
-| Loader | Black split curtain; orb, “sensum.” and cycling words; 0–100% counter | First visit, refresh (returns to top), reduced motion, engine failure (page still releases) |
+| Loader | Black split curtain; orb, “sensum.” and cycling words; 0–100% counter | First visit per tab session, refresh and return visits skip the intro, reduced motion, engine failure (page still releases) |
 | Header | Lowercase wordmark with hover suffix, dot-matrix links, Contact with dot arrow. Hides on scroll down and returns on scroll up; 26px blur once scrolled; light text over `data-header-theme="dark"` | Light/dark surface, scrolled, hidden, keyboard, mobile menu |
 | Primary CTA | `#1b1c1e` pill, white 15px label, WebGL fluid light; an anchor to the email draft | Rest, hover, pressed, focus, static/forced colours |
 | Gallery | Pinned chapter: opening paragraph dissolves, four images orbit on a curved WebGL surface between two headings | Start, mid, exit, reverse, no WebGL (normal image grid), print |
@@ -194,7 +194,7 @@ Keep isolated section review distinct from full-page review: sticky scenes, the 
 
 ### Loader timeline
 
-The loader lasts at most 4 seconds and its timing scales to fit. The orb fades in (350ms). Then the wordmark slides in (550ms, 3px blur). Then the separator dot appears and the words *design → strategy → AI* reveal letter by letter (31ms stagger). The curtain halves split up and down (800ms, `cubic-bezier(.76,0,.24,1)`). Refreshing always starts at the top of the page.
+The loader runs once per browser tab session and lasts at most 4 seconds. The orb fades in (350ms). Then the wordmark slides in (550ms, 3px blur). Then the separator dot appears and the words *design → strategy → AI* reveal letter by letter (31ms stagger). The curtain halves split up and down (800ms, `cubic-bezier(.76,0,.24,1)`). Refreshing starts at the top of the page and skips the intro once it has played.
 
 ### Hero entrance
 

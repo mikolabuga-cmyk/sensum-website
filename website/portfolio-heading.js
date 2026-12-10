@@ -10,19 +10,35 @@
   const profile = ['work-heading', 'services-heading'].includes(heading.id)
     ? { ...baseProfile, viewportSpan: baseProfile.viewportSpan / .75 }
     : baseProfile;
+  const narrative = heading.id === 'why-work-heading' ? heading.closest('.narrative') : null;
+  const mobileNarrative = narrative && matchMedia('(max-width: 1023px)');
+  const desktopNarrative = narrative && matchMedia('(min-width: 1024px) and (min-height: 760px)');
   let frame = 0, current = null, lastTime = 0;
   const enabled = () => !reduced.matches && !forced.matches && control?.dataset.paused !== 'true';
   function render(time) {
     frame = 0;
     if (!enabled()) {
+      narrative?.removeAttribute('data-heading-sequence');
       delete heading.dataset.reveal;
       current = null;
       lastTime = 0;
       return;
     }
+    const hasParticles = narrative?.dataset.openingParticles === 'active';
+    const useMobileSequence = mobileNarrative?.matches;
+    const useHeadingSequence = useMobileSequence || (desktopNarrative?.matches && hasParticles);
+    narrative?.toggleAttribute('data-heading-sequence', Boolean(useHeadingSequence));
     const top = heading.getBoundingClientRect().top;
     const lead = heading.id === 'why-us-heading' ? innerHeight * .20 : 0;
     let target = motion.viewportProgress(top - lead, innerHeight, profile);
+    if (useHeadingSequence) {
+      // Keep the heading centered while the original 60vh letter sweep follows the opening.
+      const progress = -narrative.getBoundingClientRect().top / innerHeight;
+      if (useMobileSequence && !hasParticles) {
+        narrative.style.setProperty('--opening-copy-opacity', 1 - motion.clamp((progress - .55) / .25));
+      }
+      target = motion.clamp((progress - .81) / profile.viewportSpan);
+    }
     if (heading.id === 'footer-heading') {
       // The final heading can run out of page before reaching the usual end.
       const remainingScroll = document.documentElement.scrollHeight - innerHeight - window.scrollY;
@@ -51,6 +67,7 @@
   window.addEventListener('pageshow', schedule);
   reduced.addEventListener('change', schedule);
   forced.addEventListener('change', schedule);
+  if (narrative) new MutationObserver(schedule).observe(narrative, { attributes: true, attributeFilter: ['data-opening-particles'] });
   if (control) new MutationObserver(schedule).observe(control, { attributes: true, attributeFilter: ['data-paused'] });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {

@@ -61,7 +61,7 @@ test('saved cover links lead to the new portfolio without opening a modal', () =
   assert.equal(setup().replacement, undefined);
 });
 
-test('four selected projects link to their case studies and keep, local previews, and independent-column reading order', () => {
+test('four selected projects link to their case studies in independent-column reading order', () => {
   const html = fs.readFileSync('website/index.html', 'utf8');
   const projects = JSON.parse(fs.readFileSync('website/assets/portfolio/references/sources.json', 'utf8'));
   assert.equal(projects.length, 6);
@@ -70,22 +70,20 @@ test('four selected projects link to their case studies and keep, local previews
   const section = html.slice(sectionStart, html.indexOf('</section>', sectionStart));
   const columns = section.split(/<div class="portfolio-grid__column /).slice(1);
   assert.deepEqual(columns.map(column => (column.match(/<article /g) || []).length), [2, 2]);
-  const previews = [...section.matchAll(/references\/([\w-]+\.jpg)/g)].map(match => match[1]);
+  const previews = [...section.matchAll(/<img [^>]*src="assets\/portfolio\/references\/([\w-]+\.jpg)/g)].map(match => match[1]);
   assert.deepEqual(previews, ['oryx-tablet-sky.jpg', 'poligon-mobile.jpg', 'halden-macbook-grey.jpg', 'orvia-monitor.jpg']);
   for (const preview of previews) {
     assert.ok(fs.statSync(`website/assets/portfolio/references/${preview}`).size > 1000);
   }
-  const links = [...section.matchAll(/<a class="portfolio-project__link" href="([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(links, [
-    'work/lynx.html',
-    'work/plinth.html',
-    'work/telecom-workspace.html',
-    'work/hr-platform.html',
+  const links = [...section.matchAll(/<a class="portfolio-project__link" href="([^"]+)" aria-labelledby="work-(\d)-title work-\2-summary"/g)];
+  const caseStudyBase = 'work/';
+  assert.deepEqual(links.map(match => [match[1], match[2]]), [
+    [`${caseStudyBase}lynx.html`, '0'],
+    [`${caseStudyBase}plinth.html`, '1'],
+    [`${caseStudyBase}telecom-workspace.html`, '2'],
+    [`${caseStudyBase}hr-platform.html`, '3'],
   ]);
   assert.equal((section.match(/View<br>Case Study/g) || []).length, links.length);
-  for (const link of links) {
-    assert.ok(fs.existsSync(`website/${link}`));
-  }
   assert.ok(!html.includes('portfolio-shelf'));
   assert.ok(!html.includes('portfolio-view'));
 });

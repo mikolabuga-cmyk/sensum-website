@@ -2,11 +2,14 @@ const navigation = document.querySelector('#primary-nav');
 const toggle = document.querySelector('.menu-toggle');
 const menus = [...navigation.querySelectorAll('details')];
 const mobile = window.matchMedia('(max-width: 760px)');
+const sectionLinks = new Set(navigation.querySelectorAll('a[href^="#"]'));
 
-// Previews set a base URL for assets. Keep the logo fragment on this document.
-const topLink = new URL(window.location.href);
-topLink.hash = 'top';
-document.querySelector('.site-header .brand').href = topLink.href;
+// Previews use a base URL for assets. Resolve section links against the actual page.
+if (document.querySelector('base[href]')) {
+  for (const link of document.querySelectorAll('a[href^="#"]')) {
+    link.href = new URL(link.getAttribute('href'), window.location.href).href;
+  }
+}
 
 function closePanels() {
   menus.forEach(menu => { menu.open = false; });
@@ -29,7 +32,7 @@ toggle.addEventListener('click', () => {
 });
 
 navigation.addEventListener('click', event => {
-  if (event.target.closest('a[href^="#"]') && mobile.matches) {
+  if (mobile.matches && sectionLinks.has(event.target.closest('a'))) {
     setNavigation(false);
     toggle.focus({ preventScroll: true });
   }

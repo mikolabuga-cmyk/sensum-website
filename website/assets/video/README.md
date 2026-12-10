@@ -1,6 +1,8 @@
-# Placeholder film
+# Website video
+
+The supplied `sensum video final v2.mp4` is the showreel master. The muted inline preview starts at 0:13 and uses 720p on normal connections or 360p on slow connections. Save Data displays the preview poster until the visitor opens the full reel. The full player starts at 0:00 with audio and uses 1080p by default, 480p on slow connections, and 360p on very slow connections or with Save Data. Both states offer MP4 and WebM encodes at the selected resolution.
 
 `placeholder-flower.mp4` is the CC0 flower sample from MDN's interactive examples:
 https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4
 
-Used as temporary footage in the final Why Work carousel card. The JPEG is a frame extracted from the clip. Replace both files and the source/poster references in `components/why-work.html` when final footage is available.
+The accompanying JPEG is a frame extracted from the sample.

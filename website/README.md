@@ -46,7 +46,7 @@ Retained but hidden: team portraits (`team`, `team-switcher`, `particle-portrait
 
 ## Content status
 
-Selected works and the gallery use reference project imagery from other studios, linked to their sources (`assets/portfolio/references/sources.json`). They are placeholders, not a claim that Sensum produced that work. Replace them with real, permitted Sensum cases before treating the section as evidence.
+Selected works links to the published Sensum case studies. Earlier design references are documented in `assets/portfolio/references/sources.json`.
 
 ## Deployment
 

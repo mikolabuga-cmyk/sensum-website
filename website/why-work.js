@@ -1,276 +1,431 @@
-import { createCardSurfaces } from './why-work-surface.js?v=20261127-showreel-corner';
-import { cardOrbitPose, cardPointerPose, cardFloatPose } from './why-work-orbit.js?v=20261105-gallery-exit';
-
-(async () => {
+(() => {
   const section = document.querySelector('.why-work');
-  if (!section) return;
-  const narrative = section.closest('.narrative');
-  const scene = section.querySelector('.why-work__scene');
-  const cards = [...section.querySelectorAll('.benefit-card')];
-  const video = cards.at(-1)?.querySelector('video');
-  const motionControl = document.querySelector('.motion-toggle');
-  const controls = section.querySelector('.why-work__video-controls');
-  let playbackPreference;
-  let togglePlayback;
-  if (video && controls) {
-    const soundButton = controls.querySelector('[data-video-control="sound"]');
-    const playbackButton = controls.querySelector('[data-video-control="playback"]');
-    const progressRing = playbackButton.querySelector('.why-work__video-progress circle');
-    const updateProgress = () => {
-      const progress = Number.isFinite(video.duration) && video.duration > 0
-        ? Math.min(1, Math.max(0, video.currentTime / video.duration))
-        : 0;
-      progressRing.setAttribute('stroke-dashoffset', 100 * (1 - progress));
-    };
-    const updateControls = () => {
-      controls.toggleAttribute('data-audible', !video.muted);
-      controls.toggleAttribute('data-playing', !video.paused);
-      soundButton.setAttribute('aria-label', video.muted ? 'Unmute showreel' : 'Mute showreel');
-      playbackButton.setAttribute('aria-label', video.paused ? 'Play showreel' : 'Pause showreel');
-    };
-    soundButton.addEventListener('click', () => { video.muted = !video.muted; });
-    togglePlayback = () => {
-      playbackPreference = video.paused;
-      if (playbackPreference) video.play().catch(updateControls);
-      else video.pause();
-    };
-    playbackButton.addEventListener('click', togglePlayback);
-    video.addEventListener('click', togglePlayback);
-    for (const event of ['play', 'pause', 'volumechange', 'ended']) video.addEventListener(event, updateControls);
-    for (const event of ['timeupdate', 'durationchange', 'seeked', 'pause', 'ended', 'emptied']) {
-      video.addEventListener(event, updateProgress);
-    }
-    motionControl?.addEventListener('click', () => { playbackPreference = undefined; });
-    updateControls();
-    updateProgress();
-    video.parentElement.append(controls);
-    video.controls = false;
-    controls.hidden = false;
-  }
-  if (!window.gsap || !window.ScrollTrigger) return;
-  gsap.registerPlugin(ScrollTrigger);
-  const finalCenter = (cards.length - 1 + 1.8) / (cards.length - 1 + 3.6);
-  await document.fonts.ready;
-  // Decode before creating GPU textures; a failed asset leaves the normal image layout.
-  try {
-    await Promise.all(cards.map(card => card.querySelector('img')?.decode()));
-  } catch { return; }
-  const media = gsap.matchMedia();
-  media.add('screen and (min-width: 1024px) and (min-height: 760px) and (prefers-reduced-motion: no-preference)', () => {
-    if (video && controls) {
-      controls.hidden = true;
-      scene.append(controls);
-    }
-    const surfaces = createCardSurfaces(scene, cards, () => media.revert());
-    if (!surfaces) {
-      if (video && controls) {
-        video.parentElement.append(controls);
-        controls.hidden = false;
+  const card = section?.querySelector('.benefit-card--video');
+  if (!card) return;
+  const preview = card.querySelector('.why-work__preview');
+  const watch = card.querySelector('.why-work__watch');
+  const dialog = section.querySelector('.why-work__dialog');
+  const player = dialog.querySelector('.why-work__player');
+  const video = player.querySelector('video');
+  const controls = player.querySelector('.why-work__video-controls');
+  const sound = controls.querySelector('[data-video-control="sound"]');
+  const playback = controls.querySelector('[data-video-control="playback"]');
+  const seek = controls.querySelector('.why-work__seek');
+  const volume = controls.querySelector('.why-work__volume');
+  const time = controls.querySelector('.why-work__time');
+  const status = player.querySelector('.why-work__player-status');
+  const motionToggle = document.querySelector('.motion-toggle');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const getQuality = minimumDownlink => {
+    const connection = navigator.connection;
+    const downlink = connection?.downlink ?? Infinity;
+    if (connection?.saveData || /2g/.test(connection?.effectiveType ?? '') || downlink < .55) return 'liteSrc';
+    if (connection?.effectiveType === '3g' || downlink < minimumDownlink) return 'compactSrc';
+    return 'src';
+  };
+  const fullFormats = [...video.querySelectorAll('source')].filter(source => video.canPlayType(source.type));
+  let sources = [];
+  let sourceIndex = 0;
+  let resumeTime = 0;
+  let requested = false;
+  let playbackStarted = false;
+  let startTimer;
+  let generation = 0;
+
+  const updateControls = () => {
+    const loading = requested && !playbackStarted;
+    controls.toggleAttribute('data-audible', !video.muted && video.volume > 0);
+    controls.toggleAttribute('data-playing', playbackStarted);
+    controls.toggleAttribute('data-loading', loading);
+    const volumeLevel = video.muted ? 0 : video.volume;
+    volume.value = volumeLevel;
+    volume.style.setProperty('--volume-level', `${volumeLevel * 100}%`);
+    sound.setAttribute('aria-label', video.muted || !video.volume ? 'Unmute showreel' : 'Mute showreel');
+    playback.setAttribute('aria-label', loading ? 'Cancel showreel loading' : playbackStarted ? 'Pause showreel' : 'Play showreel');
+  };
+  const formatTime = seconds => {
+    const wholeSeconds = Math.floor(seconds);
+    return `${Math.floor(wholeSeconds / 60)}:${String(wholeSeconds % 60).padStart(2, '0')}`;
+  };
+  const updateProgress = () => {
+    const duration = Number.isFinite(video.duration) ? video.duration : 0;
+    const elapsed = duration ? Math.min(video.currentTime, duration) : 0;
+    seek.disabled = !duration;
+    seek.max = duration || 1;
+    seek.value = elapsed;
+
+    const buffered = video.buffered;
+    let bufferStart = 0;
+    let bufferEnd = 0;
+    for (let index = 0; index < buffered.length; index++) {
+      if (buffered.start(index) <= elapsed && buffered.end(index) >= elapsed) {
+        bufferStart = buffered.start(index);
+        bufferEnd = buffered.end(index);
+        break;
       }
+    }
+    const toPercent = seconds => duration ? `${Math.min(100, seconds / duration * 100)}%` : '0%';
+    seek.style.setProperty('--seek-played', toPercent(elapsed));
+    seek.style.setProperty('--seek-buffer-start', toPercent(bufferStart));
+    seek.style.setProperty('--seek-buffer-end', toPercent(bufferEnd));
+
+    const position = `${formatTime(elapsed)} / ${formatTime(duration)}`;
+    seek.setAttribute('aria-valuetext', position);
+    time.textContent = position;
+  };
+  seek.addEventListener('input', () => {
+    video.currentTime = seek.valueAsNumber;
+    updateProgress();
+  });
+  volume.addEventListener('input', () => {
+    video.volume = volume.valueAsNumber;
+    video.muted = !video.volume;
+  });
+  const pause = () => {
+    requested = false;
+    playbackStarted = false;
+    clearTimeout(startTimer);
+    generation++;
+    video.pause();
+    updateControls();
+  };
+  const selectSource = (src, time = 0) => {
+    resumeTime = time;
+    playbackStarted = false;
+    video.src = src;
+  };
+  const tryPlay = () => {
+    const attempt = ++generation;
+    video.play().catch(error => {
+      if (!requested || generation !== attempt || error.name === 'AbortError') return;
+      if (error.name === 'NotSupportedError') nextSource();
+      else pause();
+    });
+  };
+  const nextSource = () => {
+    if (!requested || !dialog.open) return;
+    clearTimeout(startTimer);
+    const alternative = sources[++sourceIndex];
+    if (alternative) {
+      selectSource(alternative, resumeTime || video.currentTime);
+      updateControls();
+      tryPlay();
+    } else {
+      pause();
+      status.hidden = false;
+      status.textContent = 'The showreel could not play. Try again.';
+    }
+  };
+  const checkStartup = () => {
+    if (!requested || playbackStarted) return;
+    const time = resumeTime || video.currentTime;
+    const end = Math.min(time + 2, video.duration || Infinity);
+    // Try the other audio format only when the browser has enough media to start.
+    for (let index = 0; index < video.buffered.length; index++) {
+      if (video.buffered.start(index) <= time && video.buffered.end(index) >= end) {
+        nextSource();
+        return;
+      }
+    }
+    startTimer = setTimeout(checkStartup, 3000);
+  };
+  const play = () => {
+    requested = true;
+    if (!status.hidden || !video.hasAttribute('src')) {
+      const quality = getQuality(5);
+      sources = fullFormats.map(source => source.dataset[quality]);
+      sourceIndex = 0;
+      status.hidden = true;
+      if (sources.length) selectSource(sources[0]);
+    }
+    updateControls();
+    tryPlay();
+  };
+  const togglePlayback = () => { if (requested) pause(); else play(); };
+  playback.addEventListener('click', togglePlayback);
+  video.addEventListener('click', togglePlayback);
+  sound.addEventListener('click', () => {
+    if (!video.volume) {
+      video.volume = 1;
+      video.muted = false;
+    } else video.muted = !video.muted;
+  });
+  video.addEventListener('volumechange', updateControls);
+  video.addEventListener('pause', () => {
+    if (playbackStarted && video.paused) pause();
+  });
+  video.addEventListener('ended', () => {
+    if (dialog.hasAttribute('data-inline')) dialog.close();
+    else pause();
+  });
+  video.addEventListener('play', () => {
+    if (!requested) return;
+    clearTimeout(startTimer);
+    startTimer = setTimeout(checkStartup, 3000);
+  });
+  video.addEventListener('playing', () => {
+    if (!dialog.open || !requested) { video.pause(); return; }
+    playbackStarted = true;
+    clearTimeout(startTimer);
+    updateControls();
+  });
+  video.addEventListener('error', nextSource);
+  video.addEventListener('loadedmetadata', () => {
+    if (resumeTime > 0) video.currentTime = Math.min(resumeTime, video.duration);
+    resumeTime = 0;
+  });
+  for (const event of ['timeupdate', 'durationchange', 'progress', 'seeked', 'emptied']) {
+    video.addEventListener(event, updateProgress);
+  }
+
+  const scrollMotion = matchMedia('(prefers-reduced-motion: no-preference) and (forced-colors: none)');
+  const wideLayout = matchMedia('(min-width: 1024px)');
+  const videoLayout = card.parentElement;
+  const clampProgress = value => Math.min(1, Math.max(0, value));
+  const smoothProgress = value => value * value * (3 - 2 * value);
+  let frame = 0;
+  let nearViewport = false;
+  let videoVisible = false;
+  let watchPointer = null;
+  let pointerFrameTime = 0;
+  let showreelRise = 0;
+
+  const paintFrame = time => {
+    frame = 0;
+    const animateScroll = scrollMotion.matches && motionToggle?.dataset.paused !== 'true';
+    if (!animateScroll && !watchPointer) return;
+
+    // Read the untransformed layout so the visual offset cannot feed back into scroll progress.
+    const { left, top: layoutTop } = videoLayout.getBoundingClientRect();
+    let top = layoutTop;
+    if (animateScroll) {
+      const viewportPosition = layoutTop / innerHeight;
+      const riseProgress = smoothProgress(clampProgress((1 - viewportPosition) / .74));
+      showreelRise = -Math.min(100, innerHeight * .105) * riseProgress;
+      top += showreelRise;
+      card.style.setProperty('--showreel-rise', `${showreelRise.toFixed(2)}px`);
+      if (wideLayout.matches) {
+        const reveal = clampProgress((.95 - top / innerHeight) / .85);
+        card.style.setProperty('--showreel-reveal', reveal.toFixed(4));
+      }
+    }
+    if (watchPointer) {
+      // Ease in viewport coordinates so scrolling never adds lag to the cursor.
+      const dx = watchPointer.targetX - watchPointer.x;
+      const dy = watchPointer.targetY - watchPointer.y;
+      const settled = Math.hypot(dx, dy) < .5;
+      const elapsed = pointerFrameTime ? Math.min(time - pointerFrameTime, 48) : 16;
+      const ease = settled ? 1 : 1 - Math.exp(-elapsed / 65);
+      watchPointer.x += dx * ease;
+      watchPointer.y += dy * ease;
+      watch.style.setProperty('--watch-x', `${watchPointer.x - left}px`);
+      watch.style.setProperty('--watch-y', `${watchPointer.y - card.getBoundingClientRect().top}px`);
+      pointerFrameTime = settled ? 0 : time;
+      if (!settled) scheduleFrame();
+    }
+  };
+  const scheduleFrame = () => {
+    if (!frame && (watchPointer || (nearViewport && scrollMotion.matches))) {
+      frame = requestAnimationFrame(paintFrame);
+    }
+  };
+  const syncPreview = () => {
+    if (!videoVisible || document.hidden || dialog.open || document.documentElement.hasAttribute('data-loading') ||
+        reducedMotion.matches || navigator.connection?.saveData || motionToggle?.dataset.paused === 'true') {
+      preview.pause();
       return;
     }
-    section.dataset.floating = '';
-    section.dataset.curved = '';
-    if (video) section.dataset.videoExpansion = '';
-    const heading = section.querySelector('.why-work__heading');
-    // The homepage shares the opening paragraph's sticky viewport. Standalone
-    // previews retain their own pin; never nest one pin inside another.
-    if (narrative) narrative.dataset.gallery = 'active';
-    if (narrative) gsap.fromTo(scene, { autoAlpha: 0 }, {
-      autoAlpha: 1, ease: 'none',
-      scrollTrigger: {
-        trigger: narrative || section,
-        start: narrative ? () => `top+=${innerHeight * .81} top` : 'top bottom',
-        end: narrative ? () => `top+=${innerHeight * .96} top` : 'top 65%',
-        scrub: .25, invalidateOnRefresh: true,
-      },
-    });
-    const motion = window.SensumTextMotion;
-    const headingMarkup = heading.innerHTML;
-    let paintHeadingFrame = () => {};
-    if (motion) {
-      const chars = motion.split(heading, 'text-reveal');
-      // distance = 0 is the final image's foreground position on the finite orbit.
-      const reveal = { progress: 0 };
-      heading.dataset.reveal = 'active';
-      // Match the preceding paragraph: narrow letter feather, 60vh sweep,
-      // and the same exponential damping rather than the faster title preset.
-      let current = 0;
-      motion.paint(chars, current);
-      paintHeadingFrame = (time, previousTime) => {
-        current += (reveal.progress - current) * motion.damping(time, previousTime);
-        if (Math.abs(reveal.progress - current) < motion.tokens.epsilon) current = reveal.progress;
-        const exit = motion.clamp((orbit.progress - finalCenter) / .035);
-        motion.paint(chars, current * (1 - exit));
-
-      };
-      gsap.to(reveal, {
-        progress: 1, ease: 'none',
-        scrollTrigger: {
-          trigger: narrative || section,
-          start: narrative ? () => `top+=${innerHeight * .81} top` : 'top bottom',
-          end: narrative ? () => `top+=${innerHeight * (.81 + motion.tokens.viewportSpan)} top` : 'top 5%',
-          scrub: true, invalidateOnRefresh: true,
-        },
-      });
+    const formats = [...preview.querySelectorAll('source')];
+    if (!formats[0].hasAttribute('src')) {
+      const quality = getQuality(2.5) === 'src' ? 'src' : 'liteSrc';
+      for (const format of formats) format.src = format.dataset[quality];
+      preview.load();
     }
-    const orbit = { progress: 0 };
-    const pointer = { x: 0, y: 0 };
-    const lifts = cards.map(() => ({ amount: 0 }));
-    let hovered = -1;
-    const clamp = gsap.utils.clamp;
-    let spacing, rise, sceneWidth, sceneHeight, active = true, visible = false;
-    const measure = () => {
-      sceneWidth = scene.clientWidth;
-      sceneHeight = scene.clientHeight;
-      spacing = sceneWidth * .60;
-      rise = Math.max(340, Math.min(sceneWidth * .33, 600)) / 1.45 * .42;
-      surfaces.resize(sceneWidth, sceneHeight);
+    if (preview.paused) preview.play().catch(() => { /* Leave the poster visible if autoplay is blocked. */ });
+  };
+
+  if (typeof dialog.showModal === 'function') {
+    let controlsTimer;
+    let transition = [];
+    const backdrop = dialog.querySelector('.why-work__player-backdrop');
+    const playerFrame = player.querySelector('.why-work__player-frame');
+    const sizeButton = controls.querySelector('[data-video-control="size"]');
+    const expandedClip = 'inset(0 round 0px)';
+    const inlineClip = 'inset(0 round 12px)';
+    const stopTransition = () => {
+      for (const animation of transition) animation.cancel();
+      transition = [];
+      delete dialog.dataset.transition;
     };
-    measure();
-    let frame = 0, elapsed = 0, lastTime = 0;
-    let playing = false;
-    const syncVideo = shouldPlay => {
-      if (!video || (shouldPlay === playing && (shouldPlay || video.paused))) return;
-      playing = shouldPlay;
-      if (shouldPlay) video.play().catch(() => { /* Retain the poster if autoplay is unavailable. */ });
-      else video.pause();
+    const previewGeometry = () => ({
+      bounds: card.getBoundingClientRect(),
+      clipPath: getComputedStyle(card).clipPath
+    });
+    const animatePlayer = (direction, geometry, finish) => {
+      const frame = playerFrame.getBoundingClientRect();
+      const { bounds, clipPath } = geometry;
+      if (reducedMotion.matches || !video.animate || !frame.width || !frame.height ||
+          !bounds.width || bounds.bottom <= 0 || bounds.top >= innerHeight) {
+        stopTransition();
+        finish();
+        return;
+      }
+      const mappedFrame = {
+        transform: `translate(${bounds.left - frame.left}px, ${bounds.top - frame.top}px) scale(${bounds.width / frame.width}, ${bounds.height / frame.height})`,
+        clipPath: clipPath === 'none' ? inlineClip : clipPath
+      };
+      const returning = direction === 'closing' || direction === 'docking';
+      const current = getComputedStyle(video);
+      const start = returning ? {
+        transform: current.transform,
+        clipPath: current.clipPath === 'none' ? expandedClip : current.clipPath
+      } : mappedFrame;
+      const restingFrame = { transform: 'none', clipPath: expandedClip };
+      const backdropStart = geometry.backdropOpacity ?? Number(getComputedStyle(backdrop).opacity);
+      const backdropEnd = returning ? 0 : 1;
+
+      stopTransition();
+      dialog.dataset.transition = direction;
+      const timing = {
+        duration: direction === 'opening' ? 420 : 340,
+        easing: 'cubic-bezier(.22, 1, .36, 1)',
+        fill: 'both'
+      };
+      const animations = [
+        video.animate([start, returning ? mappedFrame : restingFrame], timing),
+        backdrop.animate({ opacity: [backdropStart, backdropEnd] }, timing)
+      ];
+      transition = animations;
+      Promise.all(animations.map(animation => animation.finished)).then(() => {
+        if (transition !== animations) return;
+        finish();
+        stopTransition();
+      }).catch(() => { /* Closing can replace an opening animation in progress. */ });
     };
-    const draw = () => {
-      const rawExpansion = clamp(0, 1, (orbit.progress - finalCenter) / (.90 - finalCenter));
-      const expansion = rawExpansion * rawExpansion * (3 - 2 * rawExpansion);
-      cards.forEach((card, index) => {
-        const finalVideo = video && index === cards.length - 1;
-        const pose = cardOrbitPose(finalVideo ? Math.min(orbit.progress, finalCenter) : orbit.progress, index, cards.length, spacing, rise);
-        const drift = cardFloatPose(elapsed, index, pose.opacity);
-        for (const key of Object.keys(drift)) pose[key] += drift[key] * (finalVideo ? 1 - expansion : 1);
-        const interaction = cardPointerPose(pointer, pose.foreground, lifts[index].amount);
-        if (finalVideo) {
-          for (const key of Object.keys(interaction)) interaction[key] *= 1 - expansion;
-          surfaces.expand(index, expansion);
-          const wantsPlayback = playbackPreference ?? (motionControl?.dataset.paused !== 'true');
-          syncVideo(visible && !document.hidden && pose.opacity > .01 && wantsPlayback);
-        }
-        surfaces.set(index, pose, interaction);
-        if (finalVideo && controls) {
-          controls.hidden = pose.opacity <= .7 || pose.foreground < .85;
-          controls.toggleAttribute('data-expanded', expansion >= .99);
-          if (!controls.hidden) {
-            const corner = surfaces.bottomRight(index);
-            const inset = 16 + 8 * expansion;
-            controls.style.right = `max(${Math.max(inset, sceneWidth - corner.x + inset)}px, env(safe-area-inset-right))`;
-            controls.style.bottom = `max(${Math.max(inset, sceneHeight - corner.y + inset)}px, env(safe-area-inset-bottom))`;
+    const closePlayer = event => {
+      event.preventDefault();
+      if (dialog.dataset.transition === 'closing') return;
+      pause();
+      if (dialog.hasAttribute('data-inline')) dialog.close();
+      else animatePlayer('closing', previewGeometry(), () => dialog.close());
+    };
+
+    dialog.querySelector('form[method="dialog"]').addEventListener('submit', closePlayer);
+    dialog.addEventListener('cancel', closePlayer);
+    const showControls = () => {
+      controls.removeAttribute('data-idle');
+      clearTimeout(controlsTimer);
+      controlsTimer = setTimeout(() => controls.setAttribute('data-idle', ''), 1000);
+    };
+    const switchPlayerMode = inline => {
+      // Change dialog modality without replacing or resetting the playing video.
+      dialog.close();
+      dialog.toggleAttribute('data-inline', inline);
+      if (inline) dialog.show();
+      else dialog.showModal();
+      sizeButton.setAttribute('aria-label', inline ? 'Expand showreel' : 'Collapse showreel');
+      sizeButton.focus({ preventScroll: true });
+    };
+    sizeButton.addEventListener('click', () => {
+      if (dialog.dataset.transition) return;
+      if (dialog.hasAttribute('data-inline')) {
+        const geometry = { bounds: video.getBoundingClientRect(), clipPath: inlineClip, backdropOpacity: 0 };
+        switchPlayerMode(false);
+        animatePlayer('expanding', geometry, showControls);
+      } else {
+        const { left, top, width, height } = videoLayout.getBoundingClientRect();
+        const rise = scrollMotion.matches ? showreelRise : 0;
+        const bounds = new DOMRect(left, top + rise, width, height);
+        animatePlayer('docking', { bounds, clipPath: inlineClip }, () => {
+          if (video.ended) {
+            dialog.close();
+            return;
           }
-        }
-      });
-      surfaces.draw();
-    };
-    // One visible-only loop composes scroll, hover, pointer and gentle idle drift.
-    const render = () => {
-      if (visible && !document.hidden && !frame) frame = requestAnimationFrame(time => {
-        frame = 0;
-        if (!visible || document.hidden) { lastTime = 0; return; }
-        if (lastTime) elapsed += Math.min((time - lastTime) / 1000, .05);
-        paintHeadingFrame(time, lastTime);
-        lastTime = time;
-        draw();
-        render();
-      });
-    };
-    const visibility = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      if (visible) render();
-      else {
-        cancelAnimationFrame(frame); frame = 0; lastTime = 0; syncVideo(false);
-        if (controls) controls.hidden = true;
+          switchPlayerMode(true);
+          showControls();
+        });
       }
     });
-    visibility.observe(scene);
-    const tabVisibility = () => {
-      cancelAnimationFrame(frame); frame = 0; lastTime = 0;
-      if (document.hidden) syncVideo(false);
-      if (!document.hidden) render();
-    };
-    document.addEventListener('visibilitychange', tabVisibility);
-    const hover = index => {
-      if (index === hovered) return;
-      hovered = index;
-      lifts.forEach((lift, i) => gsap.to(lift, { amount: i === index ? 1 : 0, duration: .35, ease: 'power2.out', overwrite: true, onUpdate: render }));
-    };
-    const move = event => {
-      if (!active || event.pointerType === 'touch') return;
-      const bounds = scene.getBoundingClientRect();
-      const index = surfaces.hit((event.clientX - bounds.left) / bounds.width * 2 - 1, (event.clientY - bounds.top) / bounds.height * 2 - 1);
-      hover(index);
-      scene.classList.toggle('is-showreel-hovered', index === cards.length - 1 && controls?.hidden === false);
-      gsap.to(pointer, {
-        x: clamp(-1, 1, (event.clientX - bounds.left) / bounds.width * 2 - 1),
-        y: clamp(-1, 1, (event.clientY - bounds.top) / bounds.height * 2 - 1),
-        duration: .5, ease: 'power2.out', overwrite: true, onUpdate: render,
-      });
-    };
-    const leave = () => {
-      scene.classList.remove('is-showreel-hovered');
-      hover(-1);
-      gsap.to(pointer, { x: 0, y: 0, duration: .5, overwrite: true, onUpdate: render });
-    };
-    const clickVideo = event => {
-      if (!togglePlayback || controls.hidden || event.target !== scene) return;
-      const bounds = scene.getBoundingClientRect();
-      const index = surfaces.hit((event.clientX - bounds.left) / bounds.width * 2 - 1, (event.clientY - bounds.top) / bounds.height * 2 - 1);
-      if (index === cards.length - 1) togglePlayback();
-    };
-    scene.addEventListener('click', clickVideo);
-    scene.addEventListener('pointermove', move);
-    scene.addEventListener('pointerleave', leave);
-    render();
-    gsap.fromTo(orbit, { progress: 0 }, {
-      progress: 1, ease: 'none', onUpdate: render,
-      scrollTrigger: {
-        trigger: narrative || section,
-        start: narrative ? () => `top+=${innerHeight * .96} top` : 'top top',
-        end: () => `+=${innerHeight * 6}`,
-        pin: narrative ? false : scene, pinType: 'fixed', scrub: .25, invalidateOnRefresh: true,
-        onRefresh: () => { measure(); render(); },
-        onToggle: self => {
-          active = self.isActive;
-          if (!active) {
-            gsap.killTweensOf([pointer, ...lifts]);
-            hovered = -1;
-            pointer.x = pointer.y = 0;
-            lifts.forEach(lift => { lift.amount = 0; });
-            render();
-          }
-        },
-      },
+    video.addEventListener('playing', showControls);
+    player.addEventListener('pointermove', event => {
+      if (event.pointerType === 'mouse') showControls();
+    }, { passive: true });
+    watch.setAttribute('aria-haspopup', 'dialog');
+    watch.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      if (dialog.open) return;
+      const geometry = previewGeometry();
+      dialog.showModal();
+      watch.inert = true;
+      animatePlayer('opening', { ...geometry, backdropOpacity: 0 }, showControls);
+      showControls();
+      syncPreview();
+      video.muted = false;
+      if (video.currentTime) video.currentTime = 0;
+      play();
     });
-    ScrollTrigger.refresh();
-    return () => {
-      if (motion) {
-        delete heading.dataset.reveal;
-        heading.innerHTML = headingMarkup;
-      }
-      if (narrative) delete narrative.dataset.gallery;
-      delete section.dataset.floating;
-      delete section.dataset.curved;
-      delete section.dataset.videoExpansion;
-      syncVideo(false);
-      if (video && controls) {
-        video.parentElement.append(controls);
-        controls.hidden = false;
-        controls.removeAttribute('data-expanded');
-        controls.style.removeProperty('right');
-        controls.style.removeProperty('bottom');
-      }
-      scene.classList.remove('is-showreel-hovered');
-      scene.removeEventListener('click', clickVideo);
-      scene.removeEventListener('pointermove', move);
-      scene.removeEventListener('pointerleave', leave);
-      gsap.killTweensOf([pointer, ...lifts]);
-      visibility.disconnect();
-      document.removeEventListener('visibilitychange', tabVisibility);
-      cancelAnimationFrame(frame);
-      surfaces.dispose();
-    };
+    dialog.addEventListener('close', () => {
+      if (dialog.open) return;
+      clearTimeout(controlsTimer);
+      stopTransition();
+      dialog.removeAttribute('data-inline');
+      watch.inert = false;
+      sizeButton.setAttribute('aria-label', 'Collapse showreel');
+      pause();
+      video.removeAttribute('src');
+      video.load();
+      status.hidden = true;
+      syncPreview();
+    });
+  }
+  const trackPointer = event => {
+    if (event.pointerType === 'touch' || reducedMotion.matches) return;
+    const { clientX, clientY } = event;
+    watchPointer ??= { x: clientX, y: clientY };
+    watchPointer.targetX = clientX;
+    watchPointer.targetY = clientY;
+    scheduleFrame();
+  };
+  watch.addEventListener('pointerenter', trackPointer);
+  watch.addEventListener('pointermove', trackPointer, { passive: true });
+  const resetPointer = () => {
+    watchPointer = null;
+    pointerFrameTime = 0;
+    watch.style.removeProperty('--watch-x');
+    watch.style.removeProperty('--watch-y');
+  };
+  watch.addEventListener('pointerleave', resetPointer);
+
+  paintFrame();
+  scrollMotion.addEventListener('change', scheduleFrame);
+  wideLayout.addEventListener('change', scheduleFrame);
+  reducedMotion.addEventListener('change', () => {
+    resetPointer();
+    syncPreview();
   });
+  window.addEventListener('scroll', scheduleFrame, { passive: true });
+  window.addEventListener('resize', scheduleFrame, { passive: true });
+  document.addEventListener('visibilitychange', syncPreview);
+  document.addEventListener('site-loader-ready', syncPreview);
+  motionToggle?.addEventListener('click', () => {
+    if (motionToggle.dataset.paused === 'true') {
+      showreelRise = 0;
+      card.style.removeProperty('--showreel-rise');
+    }
+    scheduleFrame();
+    syncPreview();
+  });
+  if ('IntersectionObserver' in window) {
+    const revealVisibility = new IntersectionObserver(([entry]) => {
+      nearViewport = entry.isIntersecting;
+      scheduleFrame();
+    }, { rootMargin: '100px' });
+    revealVisibility.observe(videoLayout);
+    const videoVisibility = new IntersectionObserver(([entry]) => {
+      videoVisible = entry.isIntersecting && entry.intersectionRatio >= .25;
+      syncPreview();
+    }, { threshold: .25 });
+    videoVisibility.observe(card);
+  }
 })();

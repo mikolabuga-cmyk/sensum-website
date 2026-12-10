@@ -28,7 +28,7 @@ for(const name of [...names,'navigation-dark']){
  if(name==='product-clarity')markup=expand('point-of-view');
  const scripts = name === 'footer' ? ['text-motion.js','portfolio-heading.js','fluid-button.js','footer.js']
  : name === 'why-us' ? ['text-motion.js','portfolio-heading.js','why-us.js']
- : name === 'why-work' ? ['text-motion.js','vendor/gsap.min.js','vendor/ScrollTrigger.min.js','why-work.js']
+ : name === 'why-work' ? ['why-work.js']
  : name === 'selected-work-v2' ? ['selected-work-v2.js']
  : name === 'how-we-work' ? ['text-motion.js','portfolio-heading.js','how-we-work.js']
  : name.startsWith('navigation') ? ['site.js','logo-words.js','fluid-button.js']

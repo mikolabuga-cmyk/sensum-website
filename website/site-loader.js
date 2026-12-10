@@ -3,21 +3,40 @@
   const root = document.documentElement;
   const preview = location.pathname.match(/\/previews\/([^/]+)\.html$/)?.[1];
   if (preview && !['hero-v4', 'site-loader'].includes(preview)) return;
-  // Start fresh at the hero instead of restoring a previous scroll or section hash.
-  // Run before the reduced-motion check so this behavior does not depend on animation.
-  // Set this on the outgoing history entry too, before a future refresh.
-  history.scrollRestoration = 'manual';
   const navigation = performance.getEntriesByType('navigation')[0];
+  // Back and Forward can reload the document if the browser didn't cache it.
+  // Leave its fragment and scroll restoration to the browser on that return.
+  const returning = navigation ? navigation.type === 'back_forward' : performance.navigation?.type === 2;
+  if (returning) return;
+
+  history.scrollRestoration = 'manual';
   const refreshing = navigation ? navigation.type === 'reload' : performance.navigation?.type === 1;
   if (!preview || refreshing || !location.hash) {
     if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
-    const resetToHero = () => window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    const resetToHero = () => {
+      if (!location.hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    };
     resetToHero();
     document.addEventListener('DOMContentLoaded', resetToHero, { once: true });
-    window.addEventListener('pageshow', resetToHero, { once: true });
     document.addEventListener('site-loader-ready', resetToHero, { once: true });
   }
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  function shouldPlayIntro() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    try {
+      const key = 'sensum:intro-played';
+      if (window.sessionStorage.getItem(key)) return false;
+      // Count the intro as soon as it starts, even if the visitor skips it.
+      window.sessionStorage.setItem(key, '1');
+      return true;
+    } catch {
+      // If session storage is blocked, leave the page immediately accessible.
+      return false;
+    }
+  }
+  if (!shouldPlayIntro()) {
+    window.addEventListener('pageshow', () => { history.scrollRestoration = 'auto'; }, { once: true });
+    return;
+  }
   const duration = 4000;
   const dotRevealDelay = 1000;
   const logoRevealDuration = dotRevealDelay + 350;
@@ -35,6 +54,12 @@
     orbEngine = engine;
   }).catch(() => { /* The wordmark and dismissal remain available if the engine fails. */ });
   let frame = 0, dismissed = false, watchdog, exitTimer;
+  function reveal() {
+    if (dismissed) return;
+    root.dataset.loading = 'leaving';
+    document.dispatchEvent(new Event('site-loader-reveal'));
+    exitTimer = setTimeout(release, 820 * timeScale);
+  }
   const release = () => {
     if (dismissed) return;
     dismissed = true;
@@ -42,6 +67,7 @@
     clearTimeout(watchdog);
     clearTimeout(exitTimer);
     delete root.dataset.loading;
+    history.scrollRestoration = 'auto';
     document.querySelectorAll('[data-loader-inert]').forEach(node => {
       node.inert = false;
       node.removeAttribute('data-loader-inert');
@@ -81,8 +107,11 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    function drawOrb(elapsed) {
+    let lastOrbFrame = -Infinity;
+    function drawOrb(now, elapsed) {
       if (!ctx || !orbEngine || document.hidden) return;
+      if (now - lastOrbFrame < 30) return;
+      lastOrbFrame = now;
       ctx.clearRect(0, 0, orbSize, orbSize);
       const orb = orbEngine.MODE_FRAMES[orbPreset.mode](
         orbSize, elapsed / 1000 * orbPreset.speed * .65, orbPreset.opts);
@@ -97,11 +126,13 @@
     }
 
     // Finish the text entrance before revealing each discipline letter by letter.
-    document.fonts?.ready.then(fitSuffix);
+    const fontsReady = document.fonts?.ready ?? Promise.resolve();
+    fontsReady.then(() => { if (!dismissed) fitSuffix(); });
     let lastWord = -1;
+    let lastPercent = -1;
     function tick(now) {
       const introElapsed = (now - start) / timeScale;
-      drawOrb(introElapsed);
+      drawOrb(now, introElapsed);
       if (introElapsed >= 500) loader.classList.add('is-text-ready');
       if (introElapsed >= dotRevealDelay && !loader.classList.contains('is-dot-ready')) {
         loader.classList.add('is-dot-ready');
@@ -121,13 +152,18 @@
         lastWord = index;
       }
       if (wordElapsed >= 0 && index < 2 && wordElapsed % 1200 >= 840) word.classList.add('is-leaving');
-      counter.textContent = `${Math.min(99, Math.floor(introElapsed / sequenceDuration * 100))}%`;
+      const percent = Math.min(99, Math.floor(introElapsed / sequenceDuration * 100));
+      if (percent !== lastPercent) {
+        counter.textContent = `${percent}%`;
+        lastPercent = percent;
+      }
       if (introElapsed >= sequenceDuration) {
-        counter.textContent = '100%';
-        exitTimer = setTimeout(() => {
-          root.dataset.loading = 'leaving';
-          exitTimer = setTimeout(release, 820 * timeScale);
-        }, 160 * timeScale);
+        const finish = () => {
+          if (dismissed) return;
+          counter.textContent = '100%';
+          exitTimer = setTimeout(reveal, 160 * timeScale);
+        };
+        fontsReady.then(finish);
         return;
       }
       frame = requestAnimationFrame(tick);

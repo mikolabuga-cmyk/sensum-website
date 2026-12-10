@@ -1,10 +1,29 @@
-/* Temporary example crops from the user-supplied reference, not Sensum client work.
- * Replace src with a case image and crop with [0, 0, 1, 1] for production.
- * Crop coordinates are normalized [left, top, width, height]. */
+/* Preview assets supplied for the hero. Crop coordinates are normalized [left, top, width, height]. */
+const landscapeMockup = { inset: .984, scale: 1.2, textureExtent: [.92496, .55147] };
+
 window.sensumPortfolioPreviews = [
-  { src: 'assets/portfolio/reference-examples.png', crop: [.082, .096, .176, .228], label: 'Reference — accounts' },
-  { src: 'assets/portfolio/reference-examples.png', crop: [.353, .035, .209, .264], label: 'Reference — wallet' },
-  { src: 'assets/portfolio/reference-examples.png', crop: [.628, .058, .200, .247], label: 'Reference — card' },
-  { src: 'assets/portfolio/reference-examples.png', crop: [.768, .346, .209, .259], label: 'Reference — payouts' },
-  { src: 'assets/portfolio/reference-examples.png', crop: [.047, .681, .187, .229], label: 'Reference — spending' },
+  {
+    src: 'assets/portfolio/hero-wallet-preview.png',
+    textureSrc: 'assets/portfolio/hero-wallet-texture.webp', label: 'Reference — wallet',
+  },
+  {
+    src: 'assets/portfolio/hero-card-phone.png',
+    textureSrc: 'assets/portfolio/hero-card-texture.webp', label: 'Card — routines',
+  },
+  {
+    ...landscapeMockup,
+    src: 'assets/portfolio/hero-paid-io-tablet-hands.jpg',
+    textureSrc: 'assets/portfolio/hero-paid-io-texture.webp', textureExtent: [.92496, .55158],
+    label: 'Paid Io — repayments',
+  },
+  {
+    ...landscapeMockup,
+    src: 'assets/portfolio/references/halden-macbook-grey.jpg',
+    textureSrc: 'assets/portfolio/hero-halden-texture.webp', label: 'Halden — telecom dashboard',
+  },
+  {
+    ...landscapeMockup,
+    src: 'assets/portfolio/references/oryx-tablet-sky.jpg',
+    textureSrc: 'assets/portfolio/hero-oryx-texture.webp', label: 'Oryx — marketing workspace',
+  },
 ];
