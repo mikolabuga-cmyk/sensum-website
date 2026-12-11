@@ -106,7 +106,7 @@
     clearTimeout(startTimer);
     startTimer = setTimeout(() => {
       if (!requested || playbackStarted) return;
-      // A stalled request can have no metadata or buffered data. Prefer a smaller file.
+      // Only the slow-connection queue has a lower-quality fallback.
       const lowerQuality = sources.findIndex((source, index) => index > sourceIndex && source.quality !== quality);
       nextSource(lowerQuality > sourceIndex ? lowerQuality : sourceIndex + 1);
     }, delay);
@@ -144,8 +144,8 @@
   };
   const prepareSources = () => {
     const quality = getQuality(fullQualityDownlink);
-    const qualities = ['src', 'compactSrc', 'liteSrc'];
-    sources = qualities.slice(qualities.indexOf(quality)).flatMap(tier => fullFormats
+    const qualities = quality === 'compactSrc' ? [quality, 'liteSrc'] : [quality];
+    sources = qualities.flatMap(tier => fullFormats
       .map(source => ({ quality: tier, url: source.dataset[tier] }))
       .filter(source => source.url));
     sourceIndex = 0;
