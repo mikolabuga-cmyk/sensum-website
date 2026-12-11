@@ -87,6 +87,27 @@
   .showreel-button:focus-visible { --watch-x: 50% !important; --watch-y: 50% !important; }
 }
 
+@media (hover: hover) and (pointer: fine) {
+  @supports (width: 1cqw) and (container-type: size) {
+    .showreel-button { container-type: size; }
+    .showreel-button[data-showreel-tracking] .why-work__watch-label {
+      --clip-x: calc(var(--showreel-crop-x, 0) * 100cqw + var(--watch-radius));
+      --clip-y: calc(var(--showreel-crop-y, 0) * 100cqh + var(--watch-radius));
+      top: 0;
+      left: 0;
+      transform: translate(
+        calc(clamp(var(--clip-x), var(--watch-x, 50cqw), 100cqw - var(--clip-x)) - 50%),
+        calc(clamp(var(--clip-y), var(--watch-y, 50cqh), 100cqh - var(--clip-y)) - 50%)
+      );
+    }
+    .showreel-button[data-showreel-tracking]:focus-visible .why-work__watch-label {
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .why-work__watch-surface { transition: border-radius 95ms linear; }
   .showreel-button:hover .why-work__watch-surface::before {

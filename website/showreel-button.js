@@ -5,12 +5,27 @@ function attachShowreelButton(watch) {
   let frame = 0;
   let watchPointer = null;
   let pointerFrameTime = 0;
+  let easing = false;
+  let positionX;
+  let positionY;
 
   const paintFrame = time => {
     frame = 0;
     if (!watchPointer) return;
-    // Ease in viewport coordinates so scrolling never adds lag to the cursor.
     const pointer = watchPointer;
+    const { left, top } = watch.getBoundingClientRect();
+    // Scroll only changes the card's position. Keep the droplet and its glow at rest.
+    if (easing) animateDroplet(pointer, time);
+    const x = pointer.displayX - left;
+    const y = pointer.displayY - top;
+    if (x !== positionX) watch.style.setProperty('--watch-x', `${x}px`);
+    if (y !== positionY) watch.style.setProperty('--watch-y', `${y}px`);
+    positionX = x;
+    positionY = y;
+    if (easing) scheduleFrame();
+  };
+
+  const animateDroplet = (pointer, time) => {
     const dx = pointer.targetX - pointer.x;
     const dy = pointer.targetY - pointer.y;
     const distance = Math.hypot(dx, dy);
@@ -81,11 +96,8 @@ function attachShowreelButton(watch) {
     watch.style.setProperty('--watch-liquid-angle', `${pointer.orbit + pointer.liquidX * .2}deg`);
     watch.style.setProperty('--watch-drop-stretch', pointer.dropStretch);
     watch.style.setProperty('--watch-drop-axis', `${pointer.dropAxis}deg`);
-    const { left, top } = watch.getBoundingClientRect();
-    watch.style.setProperty('--watch-x', `${pointer.displayX - left}px`);
-    watch.style.setProperty('--watch-y', `${pointer.displayY - top}px`);
+    easing = !settled;
     pointerFrameTime = settled ? 0 : time;
-    if (!settled) scheduleFrame();
   };
   const scheduleFrame = () => {
     if (!frame && watchPointer) frame = requestAnimationFrame(paintFrame);
@@ -115,6 +127,7 @@ function attachShowreelButton(watch) {
     watchPointer.liquidVY -= dy * impulse;
     watchPointer.targetX = clientX;
     watchPointer.targetY = clientY;
+    easing ||= distance > 0;
     scheduleFrame();
   };
   watch.addEventListener('pointerenter', trackPointer);
@@ -124,6 +137,8 @@ function attachShowreelButton(watch) {
     frame = 0;
     watchPointer = null;
     pointerFrameTime = 0;
+    easing = false;
+    positionX = positionY = undefined;
     watch.removeAttribute('data-showreel-tracking');
     for (const property of [
       '--watch-x', '--watch-y', '--watch-liquid-x', '--watch-liquid-y', '--watch-liquid-angle',

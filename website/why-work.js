@@ -16,6 +16,8 @@
   const status = player.querySelector('.why-work__player-status');
   const motionToggle = document.querySelector('.motion-toggle');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  // Leave headroom above the average bitrate of the 1080p reel.
+  const fullQualityDownlink = 9;
   const getQuality = minimumDownlink => {
     const connection = navigator.connection;
     const downlink = connection?.downlink ?? Infinity;
@@ -24,12 +26,10 @@
     return 'src';
   };
   const fullFormats = [...video.querySelectorAll('source')].filter(source => video.canPlayType(source.type));
+  // Prefer H.264/AAC for the full player. Keep WebM as a codec fallback.
+  fullFormats.sort((first, second) => Number(second.type === 'video/mp4') - Number(first.type === 'video/mp4'));
   const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (appleMobile) {
-    // Start with the native H.264/AAC path on iOS, including iPads using a desktop user agent.
-    fullFormats.sort((first, second) => Number(second.type === 'video/mp4') - Number(first.type === 'video/mp4'));
-  }
   let sources = [];
   let sourceIndex = 0;
   let resumeTime = 0;
@@ -143,7 +143,7 @@
     }
   };
   const prepareSources = () => {
-    const quality = getQuality(5);
+    const quality = getQuality(fullQualityDownlink);
     const qualities = ['src', 'compactSrc', 'liteSrc'];
     sources = qualities.slice(qualities.indexOf(quality)).flatMap(tier => fullFormats
       .map(source => ({ quality: tier, url: source.dataset[tier] }))
@@ -211,13 +211,17 @@
   let frame = 0;
   let nearViewport = false;
   let videoVisible = false;
+  let lastReveal;
 
   const paintFrame = () => {
     frame = 0;
     if (!revealEnabled()) return;
     const { top } = videoLayout.getBoundingClientRect();
-    const reveal = clampProgress((.95 - top / innerHeight) / .85);
-    card.style.setProperty('--showreel-reveal', reveal.toFixed(4));
+    const reveal = clampProgress((.95 - top / innerHeight) / .85).toFixed(4);
+    if (reveal !== lastReveal) {
+      card.style.setProperty('--showreel-reveal', reveal);
+      lastReveal = reveal;
+    }
   };
   const scheduleFrame = () => {
     if (!frame && nearViewport && revealEnabled()) {
@@ -240,10 +244,12 @@
   };
   let preloadNear = false;
   const preloadShowreel = () => {
-    if (!preloadNear || document.hidden || dialog.open || video.hasAttribute('src') ||
-        document.documentElement.hasAttribute('data-loading') || getQuality(5) === 'liteSrc') return;
-    // Warm the same element the click will play. The browser can stop at metadata.
-    video.preload = 'metadata';
+    const quality = getQuality(fullQualityDownlink);
+    if (!preloadNear || document.hidden || dialog.open ||
+        document.documentElement.hasAttribute('data-loading') || quality === 'liteSrc') return;
+    // Warm the same element the click will play. Keep preloading light on slow links.
+    video.preload = (navigator.connection?.downlink ?? Infinity) >= 5 ? 'auto' : 'metadata';
+    if (video.hasAttribute('src')) return;
     prepareSources();
   };
 
@@ -388,6 +394,7 @@
       video.load();
       status.hidden = true;
       syncPreview();
+      preloadShowreel();
     });
   }
 
@@ -420,7 +427,7 @@
       const preloadVisibility = new IntersectionObserver(([entry]) => {
         preloadNear = entry.isIntersecting;
         preloadShowreel();
-      }, { rootMargin: '640px 0px' });
+      }, { rootMargin: '900px 0px' });
       preloadVisibility.observe(videoLayout);
     }
   }
