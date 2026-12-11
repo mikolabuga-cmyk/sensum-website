@@ -24,6 +24,12 @@
     return 'src';
   };
   const fullFormats = [...video.querySelectorAll('source')].filter(source => video.canPlayType(source.type));
+  const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (appleMobile) {
+    // Start with the native H.264/AAC path on iOS, including iPads using a desktop user agent.
+    fullFormats.sort((first, second) => Number(second.type === 'video/mp4') - Number(first.type === 'video/mp4'));
+  }
   let sources = [];
   let sourceIndex = 0;
   let resumeTime = 0;
@@ -96,18 +102,31 @@
   };
   const tryPlay = () => {
     const attempt = ++generation;
+    clearTimeout(startTimer);
+    const quality = sources[sourceIndex]?.quality;
+    startTimer = setTimeout(() => {
+      if (!requested || playbackStarted) return;
+      // A stalled request can have no metadata or buffered data. Prefer a smaller file.
+      const lowerQuality = sources.findIndex((source, index) => index > sourceIndex && source.quality !== quality);
+      nextSource(lowerQuality > sourceIndex ? lowerQuality : sourceIndex + 1);
+    }, quality === 'src' ? 6500 : 12000);
     video.play().catch(error => {
       if (!requested || generation !== attempt || error.name === 'AbortError') return;
       if (error.name === 'NotSupportedError') nextSource();
-      else pause();
+      else {
+        pause();
+        status.hidden = false;
+        status.textContent = 'Tap Play to retry the showreel.';
+      }
     });
   };
-  const nextSource = () => {
+  const nextSource = (index = sourceIndex + 1) => {
     if (!requested || !dialog.open) return;
     clearTimeout(startTimer);
-    const alternative = sources[++sourceIndex];
+    sourceIndex = index;
+    const alternative = sources[sourceIndex];
     if (alternative) {
-      selectSource(alternative, resumeTime || video.currentTime);
+      selectSource(alternative.url, resumeTime || video.currentTime);
       updateControls();
       tryPlay();
     } else {
@@ -116,27 +135,17 @@
       status.textContent = 'The showreel could not play. Try again.';
     }
   };
-  const checkStartup = () => {
-    if (!requested || playbackStarted) return;
-    const time = resumeTime || video.currentTime;
-    const end = Math.min(time + 2, video.duration || Infinity);
-    // Try the other audio format only when the browser has enough media to start.
-    for (let index = 0; index < video.buffered.length; index++) {
-      if (video.buffered.start(index) <= time && video.buffered.end(index) >= end) {
-        nextSource();
-        return;
-      }
-    }
-    startTimer = setTimeout(checkStartup, 3000);
-  };
   const play = () => {
     requested = true;
-    if (!status.hidden || !video.hasAttribute('src')) {
+    status.hidden = true;
+    if (!sources[sourceIndex] || !video.hasAttribute('src')) {
       const quality = getQuality(5);
-      sources = fullFormats.map(source => source.dataset[quality]);
+      const qualities = ['src', 'compactSrc', 'liteSrc'];
+      sources = qualities.slice(qualities.indexOf(quality)).flatMap(tier => fullFormats
+        .map(source => ({ quality: tier, url: source.dataset[tier] }))
+        .filter(source => source.url));
       sourceIndex = 0;
-      status.hidden = true;
-      if (sources.length) selectSource(sources[0]);
+      selectSource(sources[0]?.url ?? watch.href);
     }
     updateControls();
     tryPlay();
@@ -158,18 +167,15 @@
     if (dialog.hasAttribute('data-inline')) dialog.close();
     else pause();
   });
-  video.addEventListener('play', () => {
-    if (!requested) return;
-    clearTimeout(startTimer);
-    startTimer = setTimeout(checkStartup, 3000);
-  });
   video.addEventListener('playing', () => {
     if (!dialog.open || !requested) { video.pause(); return; }
     playbackStarted = true;
     clearTimeout(startTimer);
     updateControls();
   });
-  video.addEventListener('error', nextSource);
+  video.addEventListener('error', () => {
+    if (video.error) nextSource();
+  });
   video.addEventListener('loadedmetadata', () => {
     if (resumeTime > 0) video.currentTime = Math.min(resumeTime, video.duration);
     resumeTime = 0;
@@ -358,12 +364,13 @@
       const geometry = previewGeometry();
       dialog.showModal();
       watch.inert = true;
-      animatePlayer('opening', { ...geometry, backdropOpacity: 0 }, showControls);
-      showControls();
-      syncPreview();
+      preview.pause();
       video.muted = false;
+      if (!video.volume) video.volume = 1;
       if (video.currentTime) video.currentTime = 0;
       play();
+      animatePlayer('opening', { ...geometry, backdropOpacity: 0 }, showControls);
+      showControls();
     });
     dialog.addEventListener('close', () => {
       if (dialog.open) return;
