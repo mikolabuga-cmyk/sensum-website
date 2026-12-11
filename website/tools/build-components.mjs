@@ -23,12 +23,18 @@ for(const name of [...names,'navigation-dark']){
  if(name.startsWith('service-')||name==='capabilities')markup=`<section class="services-stack">${markup}</section>`;
  if(name==='team-switcher')markup=expand('team'); // Controls need their controlled bio and portrait.
  if(name.startsWith('work-card'))markup=`<section class="portfolio-grid" style="max-width:720px;margin:auto">${markup}</section>`;
- if(name.includes('button'))markup=`<div style="display:grid;place-items:center;min-height:320px">${markup}</div>`;
+ if(name==='showreel-button'){
+  markup=`<div style="position:relative;width:min(92%,800px);aspect-ratio:16 / 9;margin:40px auto;border-radius:12px;overflow:hidden;background:#080808">
+    <img src="assets/video/sensum-showreel-preview.jpg" alt="" style="display:block;width:100%;height:100%;object-fit:cover">
+    ${markup}
+  </div>`;
+ }else if(name.includes('button'))markup=`<div style="display:grid;place-items:center;min-height:320px">${markup}</div>`;
  // Product clarity is a coordinated child of the narrative; keep its parent scene.
  if(name==='product-clarity')markup=expand('point-of-view');
  const scripts = name === 'footer' ? ['text-motion.js','portfolio-heading.js','fluid-button.js','footer.js']
  : name === 'why-us' ? ['text-motion.js','portfolio-heading.js','why-us.js']
- : name === 'why-work' ? ['why-work.js']
+ : name === 'why-work' ? ['why-work.js','showreel-button.js']
+ : name === 'showreel-button' ? ['showreel-button.js']
  : name === 'selected-work-v2' ? ['selected-work-v2.js']
  : name === 'how-we-work' ? ['text-motion.js','portfolio-heading.js','how-we-work.js']
  : name.startsWith('navigation') ? ['site.js','logo-words.js','fluid-button.js']

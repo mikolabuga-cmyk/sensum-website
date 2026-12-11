@@ -46,8 +46,10 @@
   <script src="how-we-work.js?v=20261025" defer></script>
   <link rel="stylesheet" href="selected-work-v2.css?v=20261112-visible-palette">
   <script src="selected-work-v2.js" defer></script>
-  <link rel="stylesheet" href="why-work.css?v=showreel-soft-motion">
-  <script src="why-work.js?v=showreel-cursor-momentum" type="module"></script>
+  <link rel="stylesheet" href="why-work.css?v=showreel-component">
+  <link rel="stylesheet" href="showreel-button.css?v=1">
+  <script src="why-work.js?v=showreel-component" type="module"></script>
+  <script src="showreel-button.js?v=1" type="module"></script>
   <link rel="stylesheet" href="why-us.css?v=code-orb">
   <script src="why-us.js?v=code-orb" defer></script>
   <link rel="stylesheet" href="footer.css?v=20261116-dotted-word-cycle">
@@ -179,12 +181,13 @@
           <source data-src="assets/video/sensum-showreel-preview-720.mp4" type="video/mp4" data-lite-src="assets/video/sensum-showreel-preview.mp4">
           <source data-src="assets/video/sensum-showreel-preview-720.webm" type='video/webm; codecs="vp9"' data-lite-src="assets/video/sensum-showreel-preview.webm">
         </video>
-        <a class="why-work__watch" href="assets/video/sensum-showreel-1080.mp4" aria-label="Play Showreel">
-          <span class="why-work__watch-label" aria-hidden="true">
-            <span class="why-work__watch-surface"></span>
-            <span>Play<br>Showreel</span>
-          </span>
-        </a>
+        <a class="showreel-button why-work__watch" href="assets/video/sensum-showreel-1080.mp4" aria-label="Play Showreel">
+  <span class="why-work__watch-label" aria-hidden="true">
+    <span class="why-work__watch-surface"></span>
+    <span>Play<br>Showreel</span>
+  </span>
+</a>
+
         <dialog class="why-work__dialog" aria-label="Sensum showreel">
           <div class="why-work__player-backdrop" aria-hidden="true"></div>
           <div class="why-work__player">

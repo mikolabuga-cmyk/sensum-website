@@ -3,6 +3,7 @@ export default {title:'Components',args:{width:'100%',height:700},argTypes:contr
 export const Navigation={render:args=>frame('previews/navigation',args)};
 export const NavigationDark={render:args=>frame('previews/navigation-dark',args)};
 export const PrimaryButton={render:args=>frame('previews/primary-button',args)};
+export const ShowreelButton={render:args=>frame('previews/showreel-button',args)};
 export const ContactButton={render:args=>frame('previews/contact-button',args)};
 export const WorkCard={render:args=>frame('previews/work-card-0',args)};
 export const ProductClarityService={render:args=>frame('previews/service-clarity',args)};

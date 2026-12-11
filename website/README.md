@@ -20,6 +20,8 @@ Case study pages follow [cases/README.md](cases/README.md).
 
 Edit `components/*.html`, never `index.html`: `components/page.html` includes partials with `<!-- component:name -->` and the build writes `index.html` and `design-system/previews/*.html`.
 
+To reuse the Play Showreel overlay, place `<!-- component:showreel-button -->` inside a media container with `position: relative`. The overlay fills that container. Use the supplied video link or set its `href` to another showreel. Load `showreel-button.css` and load `showreel-button.js` as a module. The homepage connects the link to its dialog in `why-work.js`. The standalone [preview](design-system/previews/showreel-button.html) and Storybook’s **Components → Showreel Button** use the same partial.
+
 ## Page sequence
 
 | Section | Component | Main files |
