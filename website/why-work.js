@@ -35,6 +35,8 @@
   let resumeTime = 0;
   let requested = false;
   let playbackStarted = false;
+  let startupPlaying = false;
+  let startPosition = 0;
   let startTimer;
   let generation = 0;
 
@@ -100,16 +102,21 @@
     playbackStarted = false;
     video.src = src;
   };
-  const tryPlay = () => {
-    const attempt = ++generation;
+  const watchStartup = (quality, delay) => {
     clearTimeout(startTimer);
-    const quality = sources[sourceIndex]?.quality;
     startTimer = setTimeout(() => {
       if (!requested || playbackStarted) return;
       // A stalled request can have no metadata or buffered data. Prefer a smaller file.
       const lowerQuality = sources.findIndex((source, index) => index > sourceIndex && source.quality !== quality);
       nextSource(lowerQuality > sourceIndex ? lowerQuality : sourceIndex + 1);
-    }, quality === 'src' ? 6500 : 12000);
+    }, delay);
+  };
+  const tryPlay = () => {
+    const attempt = ++generation;
+    const quality = sources[sourceIndex]?.quality;
+    startupPlaying = false;
+    startPosition = resumeTime || video.currentTime;
+    watchStartup(quality, quality === 'src' ? 6500 : 12000);
     video.play().catch(error => {
       if (!requested || generation !== attempt || error.name === 'AbortError') return;
       if (error.name === 'NotSupportedError') nextSource();
@@ -170,6 +177,14 @@
   });
   video.addEventListener('playing', () => {
     if (!dialog.open || !requested) { video.pause(); return; }
+    // WebKit can announce playback while the media clock is still stuck at zero.
+    if (appleMobile && !playbackStarted && !startupPlaying) {
+      startupPlaying = true;
+      watchStartup(sources[sourceIndex]?.quality, 2500);
+    }
+  });
+  video.addEventListener('timeupdate', () => {
+    if (!requested || playbackStarted || video.paused || video.seeking || video.currentTime === startPosition) return;
     playbackStarted = true;
     clearTimeout(startTimer);
     updateControls();
@@ -180,6 +195,9 @@
   video.addEventListener('loadedmetadata', () => {
     if (resumeTime > 0) video.currentTime = Math.min(resumeTime, video.duration);
     resumeTime = 0;
+  });
+  video.addEventListener('seeking', () => {
+    if (!playbackStarted) startPosition = video.currentTime;
   });
   for (const event of ['timeupdate', 'durationchange', 'progress', 'seeked', 'emptied']) {
     video.addEventListener(event, updateProgress);
@@ -362,6 +380,14 @@
       dialog.showModal();
       watch.inert = true;
       preview.pause();
+      if (appleMobile) {
+        // Release the inline video's decoder and media session before the audible player starts.
+        const formats = preview.querySelectorAll('source[src]');
+        if (formats.length) {
+          for (const format of formats) format.removeAttribute('src');
+          preview.load();
+        }
+      }
       video.muted = false;
       if (!video.volume) video.volume = 1;
       if (video.currentTime) video.currentTime = 0;
