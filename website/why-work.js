@@ -135,18 +135,19 @@
       status.textContent = 'The showreel could not play. Try again.';
     }
   };
+  const prepareSources = () => {
+    const quality = getQuality(5);
+    const qualities = ['src', 'compactSrc', 'liteSrc'];
+    sources = qualities.slice(qualities.indexOf(quality)).flatMap(tier => fullFormats
+      .map(source => ({ quality: tier, url: source.dataset[tier] }))
+      .filter(source => source.url));
+    sourceIndex = 0;
+    selectSource(sources[0]?.url ?? watch.href);
+  };
   const play = () => {
     requested = true;
     status.hidden = true;
-    if (!sources[sourceIndex] || !video.hasAttribute('src')) {
-      const quality = getQuality(5);
-      const qualities = ['src', 'compactSrc', 'liteSrc'];
-      sources = qualities.slice(qualities.indexOf(quality)).flatMap(tier => fullFormats
-        .map(source => ({ quality: tier, url: source.dataset[tier] }))
-        .filter(source => source.url));
-      sourceIndex = 0;
-      selectSource(sources[0]?.url ?? watch.href);
-    }
+    if (!sources[sourceIndex] || !video.hasAttribute('src')) prepareSources();
     updateControls();
     tryPlay();
   };
@@ -248,6 +249,14 @@
       preview.load();
     }
     if (preview.paused) preview.play().catch(() => { /* Leave the poster visible if autoplay is blocked. */ });
+  };
+  let preloadNear = false;
+  const preloadShowreel = () => {
+    if (!preloadNear || document.hidden || dialog.open || video.hasAttribute('src') ||
+        document.documentElement.hasAttribute('data-loading') || getQuality(5) === 'liteSrc') return;
+    // Warm the same element the click will play. The browser can stop at metadata.
+    video.preload = 'metadata';
+    prepareSources();
   };
 
   if (typeof dialog.showModal === 'function') {
@@ -380,6 +389,7 @@
       watch.inert = false;
       sizeButton.setAttribute('aria-label', 'Collapse showreel');
       pause();
+      video.preload = 'none';
       video.removeAttribute('src');
       video.load();
       status.hidden = true;
@@ -415,6 +425,8 @@
   window.addEventListener('resize', scheduleFrame, { passive: true });
   document.addEventListener('visibilitychange', syncPreview);
   document.addEventListener('site-loader-ready', syncPreview);
+  document.addEventListener('visibilitychange', preloadShowreel);
+  document.addEventListener('site-loader-ready', preloadShowreel);
   motionToggle?.addEventListener('click', () => {
     if (motionToggle.dataset.paused === 'true') {
       showreelRise = 0;
@@ -434,5 +446,12 @@
       syncPreview();
     }, { threshold: .25 });
     videoVisibility.observe(card);
+    if (typeof dialog.showModal === 'function') {
+      const preloadVisibility = new IntersectionObserver(([entry]) => {
+        preloadNear = entry.isIntersecting;
+        preloadShowreel();
+      }, { rootMargin: '640px 0px' });
+      preloadVisibility.observe(videoLayout);
+    }
   }
 })();
