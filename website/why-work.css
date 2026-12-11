@@ -115,15 +115,65 @@
   bottom: 14px;
   display: grid;
   place-items: center;
-  width: 48px;
+  width: 80px;
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: #fff;
-  color: #1a2530;
+  isolation: isolate;
+  color: #fff;
+  text-align: center;
+  font: 500 12px/1.15 var(--font-body);
   pointer-events: none;
 }
-.why-work__watch-label svg { width: 24px; height: 24px; }
-.why-work__watch-label span { display: none; }
+.why-work__watch-surface {
+  --watch-drop-x: clamp(-8px, calc(var(--watch-liquid-x, 0px) * -.85), 8px);
+  --watch-drop-y: clamp(-8px, calc(var(--watch-liquid-y, 0px) * -.85), 8px);
+  --watch-stretch: var(--watch-drop-stretch, 0);
+  --watch-stretch-axis: var(--watch-drop-axis, 0deg);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius:
+    calc(48% + var(--watch-drop-x)) calc(52% - var(--watch-drop-x))
+    calc(47% + var(--watch-drop-x)) calc(53% - var(--watch-drop-x)) /
+    calc(52% + var(--watch-drop-y)) calc(47% - var(--watch-drop-y))
+    calc(53% + var(--watch-drop-y)) calc(48% - var(--watch-drop-y));
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--color-control-primary);
+  transform: rotate(var(--watch-stretch-axis))
+    scale(calc(1 + var(--watch-stretch)), calc(1 - var(--watch-stretch) * .42))
+    rotate(calc(-1 * var(--watch-stretch-axis)));
+}
+.why-work__watch-surface::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -28%;
+  --glow-x: var(--watch-liquid-x, 0px);
+  --glow-y: var(--watch-liquid-y, 0px);
+  --glow-fast-x: calc(var(--glow-x) * .8);
+  --glow-fast-y: calc(var(--glow-y) * .65);
+  --glow-slow-x: calc(var(--glow-x) * .34);
+  --glow-slow-y: calc(var(--glow-y) * .27);
+  --glow-return-x: calc(var(--glow-x) * -.32);
+  --glow-return-y: calc(var(--glow-y) * -.25);
+  /* Overlapping feathered blooms echo the hero CTA's hazy spectral light. */
+  background:
+    radial-gradient(ellipse 42% 19% at 49% 80%, rgb(218 227 241 / .10), transparent),
+    radial-gradient(ellipse 28% 30% at 41% 76%, rgb(77 181 192 / .75), transparent),
+    radial-gradient(ellipse 28% 31% at 56% 75%, rgb(146 116 209 / .73), transparent),
+    radial-gradient(ellipse 25% 25% at 69% 81%, rgb(210 107 151 / .71), transparent),
+    radial-gradient(ellipse 26% 25% at 31% 81%, rgb(85 168 112 / .68), transparent),
+    radial-gradient(ellipse 22% 22% at 22% 79%, rgb(202 150 76 / .60), transparent),
+    radial-gradient(ellipse 22% 22% at 78% 79%, rgb(211 133 90 / .58), transparent);
+  background-repeat: no-repeat;
+  /* One off-center wisp rises above the continuous glow at the base. */
+  mask-image:
+    linear-gradient(to bottom, transparent 57%, #0005 64%, #000b 71%, #000 77%),
+    radial-gradient(ellipse 15% 17% at 54% 60%, #000a 8%, #0005 48%, transparent);
+  mask-repeat: no-repeat;
+  transform: translate(calc(var(--glow-x) * .18), calc(var(--glow-y) * .24))
+    rotate(var(--watch-liquid-angle, 0deg));
+}
 @media (hover: hover) and (pointer: fine) {
   .why-work__watch { cursor: none; }
   .why-work__watch-label {
@@ -136,17 +186,72 @@
     width: calc(2 * var(--watch-radius));
     transform: translate(-50%, -50%);
     opacity: 0;
-    text-align: center;
     font: 500 16px/1.15 var(--font-body);
   }
-  .why-work__watch-label span { display: block; max-width: 5em; }
-  .why-work__watch-label svg { display: none; }
   .why-work__watch:is(:hover, :focus-visible) .why-work__watch-label { opacity: 1; }
   .why-work__watch:focus-visible { --watch-x: 50% !important; --watch-y: 50% !important; }
 }
 
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .why-work__watch-surface { transition: border-radius 95ms linear; }
+  .why-work__watch:hover .why-work__watch-surface::before {
+    animation: showreel-idle-flow 6s ease-in-out infinite;
+  }
+}
+
+@keyframes showreel-idle-flow {
+  0%, 100% {
+    translate: 0 0;
+    scale: 1;
+    filter: brightness(1.06) saturate(1.06);
+    background-position:
+      var(--glow-slow-x) var(--glow-slow-y),
+      var(--glow-fast-x) var(--glow-fast-y),
+      var(--glow-return-x) var(--glow-fast-y),
+      var(--glow-slow-x) var(--glow-return-y),
+      var(--glow-return-x) var(--glow-slow-y),
+      var(--glow-fast-x) var(--glow-slow-y),
+      var(--glow-slow-x) var(--glow-return-y);
+    mask-position: 0 0, 0 0;
+  }
+  30% {
+    translate: 1.5% -1%;
+    scale: 1.02;
+    filter: brightness(1.23) saturate(1.21);
+    background-position:
+      var(--glow-slow-x) calc(var(--glow-slow-y) - 4px),
+      calc(var(--glow-fast-x) + 8px) calc(var(--glow-fast-y) - 6px),
+      calc(var(--glow-return-x) - 6px) calc(var(--glow-fast-y) + 2px),
+      calc(var(--glow-slow-x) - 7px) calc(var(--glow-return-y) - 3px),
+      calc(var(--glow-return-x) + 5px) calc(var(--glow-slow-y) + 2px),
+      calc(var(--glow-fast-x) + 2px) calc(var(--glow-slow-y) - 1px),
+      calc(var(--glow-slow-x) - 3px) calc(var(--glow-return-y) + 1px);
+    mask-position: 0 0, -3px -5px;
+  }
+  69% {
+    translate: -1.35% .4%;
+    scale: 1.01;
+    filter: brightness(1.13) saturate(1.15);
+    background-position:
+      calc(var(--glow-slow-x) - 2px) calc(var(--glow-slow-y) + 1px),
+      calc(var(--glow-fast-x) - 7px) calc(var(--glow-fast-y) + 2px),
+      calc(var(--glow-return-x) + 6px) calc(var(--glow-fast-y) - 4px),
+      calc(var(--glow-slow-x) + 5px) calc(var(--glow-return-y) + 1px),
+      calc(var(--glow-return-x) - 4px) calc(var(--glow-slow-y) - 3px),
+      calc(var(--glow-fast-x) - 2px) calc(var(--glow-slow-y) + 1px),
+      calc(var(--glow-slow-x) + 3px) calc(var(--glow-return-y) - 1px);
+    mask-position: 0 0, 3px -1px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .why-work__watch { cursor: auto; }
+  .why-work__watch-surface, .why-work__watch-surface::before { transform: none; }
+}
+@media (forced-colors: active) {
+  .why-work__watch-label { color: ButtonText; }
+  .why-work__watch-surface { background: ButtonFace; outline: 1px solid ButtonText; outline-offset: -1px; }
+  .why-work__watch-surface::before { display: none; }
 }
 
 @media screen and (min-width: 1024px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
