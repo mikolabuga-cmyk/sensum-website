@@ -34,7 +34,6 @@
   }
   for (const line of heading.children) line.setAttribute('aria-hidden', 'true');
   let finishTimer;
-  // Option 2 gives its particle graphic an opening beat before foreground text.
   const finish = () => { clearTimeout(finishTimer); hero.classList.remove('hero--entering'); };
   function enter() {
     if (document.documentElement.hasAttribute('data-loading')) return;
@@ -44,6 +43,9 @@
     hero.style.setProperty('--intro-delay', `${delay}ms`);
     void hero.offsetWidth;
     hero.classList.add('hero--entering');
+    // Use the eyebrow's reveal time for the point field, including after the loader.
+    hero.dataset.entranceAt = String(performance.now() + delay);
+    hero.dispatchEvent(new Event('hero-entrance-start'));
     finishTimer = setTimeout(finish, delay + Math.max(2500, 800 + index * 23));
   }
   if (document.documentElement.hasAttribute('data-loading')) {

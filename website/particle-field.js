@@ -3,13 +3,12 @@ import { createParticleGrain } from './particle-grain.js';
 (() => {
   const canvas = document.querySelector('.particle-field');
   const host = document.querySelector('.hero-shell');
+  const hero = host?.querySelector('.hero');
   const header = document.querySelector('.site-header');
   const root = document.documentElement;
   const hasLoader = Boolean(document.querySelector('.site-loader'));
   let opening = 0;
-  // Start parting with the first foreground text, after its opening beat.
-  const textStartsAfter = 1150;
-  let introStart = performance.now(), pausedAt = null;
+  let introStart = Number(hero?.dataset.entranceAt ?? Infinity), pausedAt = null;
   const control = document.querySelector('.motion-toggle');
   if (!canvas || !host) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -536,7 +535,7 @@ import { createParticleGrain } from './particle-grain.js';
   function draw() {
     if (!program || lost) return;
     const elapsed = (pausedAt ?? performance.now()) - introStart;
-    const progress = reduced.matches ? 1 : Math.max(0, Math.min(1, (elapsed - textStartsAfter) / 900));
+    const progress = reduced.matches ? 1 : Math.max(0, Math.min(1, elapsed / 900));
     opening = progress * progress * (3 - 2 * progress);
     gl.uniform1f(uniforms.opening, opening);
     gl.uniform1f(uniforms.flow, flowTime);
@@ -695,15 +694,21 @@ import { createParticleGrain } from './particle-grain.js';
   if (header) resize.observe(header);
   new IntersectionObserver(entries => { visible = entries[0].isIntersecting; sync(); }).observe(host);
   if (control) new MutationObserver(sync).observe(control, { attributes: true, attributeFilter: ['data-paused'] });
-  document.addEventListener('hero-variant-change', () => {
-    introStart = performance.now(); pausedAt = null;
+  hero?.addEventListener('hero-entrance-start', () => {
+    introStart = Number(hero.dataset.entranceAt);
+    pausedAt = null;
     sync();
   });
+  document.addEventListener('hero-variant-change', sync);
   document.addEventListener('hero-dots-change', sync);
   document.addEventListener('site-loader-reveal', sync);
   document.addEventListener('site-loader-ready', sync);
   document.addEventListener('visibilitychange', sync);
-  reduced.addEventListener('change', sync); fine.addEventListener('change', sync); forced.addEventListener('change', sync);
+  reduced.addEventListener('change', () => {
+    if (!reduced.matches && introStart === Infinity) introStart = performance.now() - 900;
+    sync();
+  });
+  fine.addEventListener('change', sync); forced.addEventListener('change', sync);
   source.onload = () => {
     const map = document.createElement('canvas'); map.width = 256; map.height = 176;
     const ctx = map.getContext('2d', { willReadFrequently: true });
