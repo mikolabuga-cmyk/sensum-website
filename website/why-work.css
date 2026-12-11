@@ -66,7 +66,6 @@
   .narrative.story-reveal[data-heading-sequence] .why-work__scene {
     padding-block-start: 0;
   }
-  .benefit-card--video { translate: 0 var(--showreel-rise, 0px); }
   .narrative[data-opening-only="true"][data-heading-sequence] > .narrative__opening-track {
     min-height: calc(var(--opening-stage-height, 100svh) + 137svh);
   }
@@ -156,7 +155,7 @@
     --showreel-clip-y: calc(25% * (1 - var(--showreel-reveal, 1)));
     clip-path: inset(var(--showreel-clip-y) var(--showreel-clip-x) round 12px);
     /* Keep the visible top edge at the handoff as the centered crop opens. */
-    translate: 0 calc(var(--showreel-rise, 0px) - var(--showreel-clip-y));
+    translate: 0 calc(-1 * var(--showreel-clip-y));
   }
 }
 @media (max-width: 767px) {

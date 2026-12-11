@@ -189,32 +189,22 @@
   const wideLayout = matchMedia('(min-width: 1024px)');
   const videoLayout = card.parentElement;
   const clampProgress = value => Math.min(1, Math.max(0, value));
-  const smoothProgress = value => value * value * (3 - 2 * value);
+  const revealEnabled = () => scrollMotion.matches && wideLayout.matches && motionToggle?.dataset.paused !== 'true';
   let frame = 0;
   let nearViewport = false;
   let videoVisible = false;
   let watchPointer = null;
   let pointerFrameTime = 0;
-  let showreelRise = 0;
 
   const paintFrame = time => {
     frame = 0;
-    const animateScroll = scrollMotion.matches && motionToggle?.dataset.paused !== 'true';
-    if (!animateScroll && !watchPointer) return;
+    const revealActive = revealEnabled();
+    if (!revealActive && !watchPointer) return;
 
-    // Read the untransformed layout so the visual offset cannot feed back into scroll progress.
-    const { left, top: layoutTop } = videoLayout.getBoundingClientRect();
-    let top = layoutTop;
-    if (animateScroll) {
-      const viewportPosition = layoutTop / innerHeight;
-      const riseProgress = smoothProgress(clampProgress((1 - viewportPosition) / .74));
-      showreelRise = -Math.min(100, innerHeight * .105) * riseProgress;
-      top += showreelRise;
-      card.style.setProperty('--showreel-rise', `${showreelRise.toFixed(2)}px`);
-      if (wideLayout.matches) {
-        const reveal = clampProgress((.95 - top / innerHeight) / .85);
-        card.style.setProperty('--showreel-reveal', reveal.toFixed(4));
-      }
+    const { left, top } = videoLayout.getBoundingClientRect();
+    if (revealActive) {
+      const reveal = clampProgress((.95 - top / innerHeight) / .85);
+      card.style.setProperty('--showreel-reveal', reveal.toFixed(4));
     }
     if (watchPointer) {
       // Ease in viewport coordinates so scrolling never adds lag to the cursor.
@@ -232,7 +222,7 @@
     }
   };
   const scheduleFrame = () => {
-    if (!frame && (watchPointer || (nearViewport && scrollMotion.matches))) {
+    if (!frame && (watchPointer || (nearViewport && revealEnabled()))) {
       frame = requestAnimationFrame(paintFrame);
     }
   };
@@ -348,9 +338,7 @@
         switchPlayerMode(false);
         animatePlayer('expanding', geometry, showControls);
       } else {
-        const { left, top, width, height } = videoLayout.getBoundingClientRect();
-        const rise = scrollMotion.matches ? showreelRise : 0;
-        const bounds = new DOMRect(left, top + rise, width, height);
+        const bounds = videoLayout.getBoundingClientRect();
         animatePlayer('docking', { bounds, clipPath: inlineClip }, () => {
           if (video.ended) {
             dialog.close();
@@ -428,10 +416,6 @@
   document.addEventListener('visibilitychange', preloadShowreel);
   document.addEventListener('site-loader-ready', preloadShowreel);
   motionToggle?.addEventListener('click', () => {
-    if (motionToggle.dataset.paused === 'true') {
-      showreelRise = 0;
-      card.style.removeProperty('--showreel-rise');
-    }
     scheduleFrame();
     syncPreview();
   });
