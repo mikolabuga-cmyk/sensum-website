@@ -3,6 +3,7 @@
   const card = section?.querySelector('.benefit-card--video');
   if (!card) return;
   const preview = card.querySelector('.why-work__preview');
+  const previewPlay = card.querySelector('.why-work__preview-play');
   const watch = card.querySelector('.why-work__watch');
   const dialog = section.querySelector('.why-work__dialog');
   const player = dialog.querySelector('.why-work__player');
@@ -16,8 +17,7 @@
   const status = player.querySelector('.why-work__player-status');
   const motionToggle = document.querySelector('.motion-toggle');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  // Leave headroom above the average bitrate of the 1080p reel.
-  const fullQualityDownlink = 9;
+  const fullQualityDownlink = 5;
   const getQuality = minimumDownlink => {
     const connection = navigator.connection;
     const downlink = connection?.downlink ?? Infinity;
@@ -228,27 +228,46 @@
       frame = requestAnimationFrame(paintFrame);
     }
   };
-  const syncPreview = () => {
-    if (!videoVisible || document.hidden || dialog.open || document.documentElement.hasAttribute('data-loading') ||
-        reducedMotion.matches || navigator.connection?.saveData || motionToggle?.dataset.paused === 'true') {
-      preview.pause();
-      return;
-    }
-    const formats = [...preview.querySelectorAll('source')];
-    if (!formats[0].hasAttribute('src')) {
-      const quality = getQuality(2.5) === 'src' ? 'src' : 'liteSrc';
-      for (const format of formats) format.src = format.dataset[quality];
-      preview.load();
-    }
-    if (preview.paused) preview.play().catch(() => { /* Leave the poster visible if autoplay is blocked. */ });
+  const previewFormats = [...preview.querySelectorAll('source')];
+  const previewAllowed = () => !document.hidden && !dialog.open &&
+    !document.documentElement.hasAttribute('data-loading') &&
+    !reducedMotion.matches && !navigator.connection?.saveData && motionToggle?.dataset.paused !== 'true';
+  const preparePreview = () => {
+    if (previewFormats[0].hasAttribute('src')) return;
+    const quality = getQuality(2.5) === 'src' ? 'src' : 'liteSrc';
+    for (const format of previewFormats) format.src = format.dataset[quality];
+    preview.load();
   };
+  const startPreview = () => {
+    // Set the properties before loading so WebKit applies its silent autoplay rules.
+    preview.muted = true;
+    preview.autoplay = true;
+    preparePreview();
+    if (!preview.paused) return;
+    preview.play().catch(error => {
+      if (error.name === 'NotAllowedError' && videoVisible && previewAllowed()) previewPlay.hidden = false;
+    });
+  };
+  const syncPreview = () => {
+    if (videoVisible && previewAllowed()) {
+      startPreview();
+    } else {
+      preview.autoplay = false;
+      preview.pause();
+      previewPlay.hidden = true;
+    }
+  };
+  preview.addEventListener('playing', () => { previewPlay.hidden = true; });
+  previewPlay.addEventListener('click', startPreview);
   let preloadNear = false;
+  let preloadIntent = false;
   const preloadShowreel = () => {
     const quality = getQuality(fullQualityDownlink);
-    if (!preloadNear || document.hidden || dialog.open ||
-        document.documentElement.hasAttribute('data-loading') || quality === 'liteSrc') return;
-    // Warm the same element the click will play. Keep preloading light on slow links.
-    video.preload = (navigator.connection?.downlink ?? Infinity) >= 5 ? 'auto' : 'metadata';
+    if (document.hidden || dialog.open || quality === 'liteSrc') return;
+    const canBuffer = quality === 'src' && (preloadNear || preloadIntent);
+    if (!canBuffer && quality !== 'src' && !preloadNear) return;
+    // Start the metadata request during the intro. Promote that same player near the reel.
+    video.preload = canBuffer ? 'auto' : 'metadata';
     if (video.hasAttribute('src')) return;
     prepareSources();
   };
@@ -365,7 +384,7 @@
       const geometry = previewGeometry();
       dialog.showModal();
       watch.inert = true;
-      preview.pause();
+      syncPreview();
       if (appleMobile) {
         // Release the inline video's decoder and media session before the audible player starts.
         const formats = preview.querySelectorAll('source[src]');
@@ -408,6 +427,18 @@
   document.addEventListener('site-loader-ready', syncPreview);
   document.addEventListener('visibilitychange', preloadShowreel);
   document.addEventListener('site-loader-ready', preloadShowreel);
+  window.addEventListener('pageshow', syncPreview);
+  window.addEventListener('focus', syncPreview);
+  if (typeof dialog.showModal === 'function') {
+    const warmOnIntent = () => {
+      preloadIntent = true;
+      preloadShowreel();
+    };
+    watch.addEventListener('pointerenter', warmOnIntent, { once: true });
+    watch.addEventListener('focus', warmOnIntent, { once: true });
+    // Wait for the current paint so the reel doesn't compete with the first visible frame.
+    requestAnimationFrame(preloadShowreel);
+  }
   motionToggle?.addEventListener('click', () => {
     scheduleFrame();
     syncPreview();
@@ -427,7 +458,11 @@
       const preloadVisibility = new IntersectionObserver(([entry]) => {
         preloadNear = entry.isIntersecting;
         preloadShowreel();
-      }, { rootMargin: '900px 0px' });
+        if (preloadNear && previewAllowed()) {
+          preview.preload = 'metadata';
+          preparePreview();
+        }
+      }, { rootMargin: '1400px 0px' });
       preloadVisibility.observe(videoLayout);
     }
   }
