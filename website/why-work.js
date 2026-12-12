@@ -258,7 +258,13 @@
       previewPlay.hidden = true;
     }
   };
-  preview.addEventListener('playing', () => { previewPlay.hidden = true; });
+  preview.addEventListener('timeupdate', () => {
+    // Safari can report playing at zero before its autoplay policy pauses the video.
+    if (!previewPlay.hidden && !preview.paused && preview.currentTime > 0) previewPlay.hidden = true;
+  });
+  preview.addEventListener('pause', () => {
+    if (preview.autoplay && videoVisible && previewAllowed()) previewPlay.hidden = false;
+  });
   previewPlay.addEventListener('click', startPreview);
   let preloadNear = false;
   let preloadIntent = false;
