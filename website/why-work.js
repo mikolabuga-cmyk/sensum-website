@@ -229,7 +229,8 @@
     }
   };
   const previewFormats = [...preview.querySelectorAll('source')];
-  const previewAllowed = () => !document.hidden && !dialog.open &&
+  // Safari can report a focused document as hidden even while its window is onscreen.
+  const previewAllowed = () => (!document.hidden || document.hasFocus()) && !dialog.open &&
     !document.documentElement.hasAttribute('data-loading') &&
     !reducedMotion.matches && !navigator.connection?.saveData && motionToggle?.dataset.paused !== 'true';
   const preparePreview = () => {
