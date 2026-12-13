@@ -314,8 +314,9 @@
     }, 5000);
   };
   const syncPreview = () => {
+    const shouldWarm = previewNear && scrollY > 0;
     if (imagePreview) {
-      if ((previewNear || videoVisible) && previewMotionAllowed()) {
+      if ((shouldWarm || videoVisible) && previewMotionAllowed()) {
         const source = wideLayout.matches ? previewMotion.dataset.src :
           phoneLayout.matches ? previewMotion.dataset.smallSrc : previewMotion.dataset.compactSrc;
         if (requestedMotionSource !== source) {
@@ -337,7 +338,7 @@
       }
       return;
     }
-    if (previewNear && previewAllowed()) preparePreview();
+    if (shouldWarm && previewAllowed()) preparePreview();
     if (videoVisible && previewAllowed()) {
       startPreview();
     } else {
@@ -365,6 +366,7 @@
     if (typeof dialog.showModal !== 'function' || document.hidden || dialog.open ||
         document.documentElement.hasAttribute('data-loading') ||
         quality === 'liteSrc' || video.hasAttribute('src') || (!previewNear && !preloadIntent)) return;
+    if (!preloadIntent && videoLayout.getBoundingClientRect().top > innerHeight + 1200) return;
     const previewHasBuffer = imagePreview ? previewMotion.complete && previewMotion.naturalWidth > 0 :
       preview.buffered.length > 0 && preview.buffered.end(0) - preview.currentTime >= 3;
     if (previewMotionAllowed() && !previewHasBuffer && !preloadIntent) return;
@@ -526,6 +528,12 @@
     wideLayout.addEventListener('change', syncPreview);
   }
   reducedMotion.addEventListener('change', syncPreview);
+  const warmOnFirstScroll = () => {
+    if (scrollY <= 0) return;
+    window.removeEventListener('scroll', warmOnFirstScroll);
+    syncPreview();
+  };
+  window.addEventListener('scroll', warmOnFirstScroll, { passive: true });
   window.addEventListener('scroll', scheduleFrame, { passive: true });
   window.addEventListener('resize', scheduleFrame, { passive: true });
   document.addEventListener('visibilitychange', syncPreview);
@@ -555,13 +563,14 @@
     const videoVisibility = new IntersectionObserver(([entry]) => {
       videoVisible = entry.isIntersecting && entry.intersectionRatio >= .25;
       syncPreview();
+      if (videoVisible) preloadShowreel();
     }, { threshold: .25 });
     videoVisibility.observe(card);
     const preloadVisibility = new IntersectionObserver(([entry]) => {
       previewNear = entry.isIntersecting;
       syncPreview();
       preloadShowreel();
-    }, { rootMargin: '1250px 0px' });
+    }, { rootMargin: '2100px 0px' });
     preloadVisibility.observe(videoLayout);
   }
 })();
