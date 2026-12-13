@@ -3,6 +3,7 @@
   const card = section?.querySelector('.benefit-card--video');
   if (!card) return;
   const preview = card.querySelector('.why-work__preview');
+  const previewMotion = card.querySelector('.why-work__preview-motion');
   const previewPlay = card.querySelector('.why-work__preview-play');
   const watch = card.querySelector('.why-work__watch');
   const dialog = section.querySelector('.why-work__dialog');
@@ -30,6 +31,15 @@
   fullFormats.sort((first, second) => Number(second.type === 'video/mp4') - Number(first.type === 'video/mp4'));
   const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const imagePreview = appleMobile || /AppleWebKit\/.*Version\/.*Safari\//.test(navigator.userAgent);
+  if (imagePreview) {
+    // Safari can leave a black video layer even when the muted media clock advances.
+    // The same footage plays as an image, independently of the video layer.
+    preview.hidden = true;
+    previewMotion.addEventListener('load', () => {
+      previewMotion.hidden = !previewMotion.hasAttribute('src');
+    });
+  }
   let sources = [];
   let sourceIndex = 0;
   let resumeTime = 0;
@@ -239,9 +249,10 @@
   let previewAttempt = 0;
   let previewTimer;
   // Safari can report a focused document as hidden even while its window is onscreen.
-  const previewAllowed = () => (!document.hidden || document.hasFocus()) && !dialog.open &&
+  const previewMotionAllowed = () => !dialog.open &&
     !document.documentElement.hasAttribute('data-loading') &&
     !reducedMotion.matches && !navigator.connection?.saveData && motionToggle?.dataset.paused !== 'true';
+  const previewAllowed = () => (!document.hidden || document.hasFocus()) && previewMotionAllowed();
   const selectPreview = () => {
     preview.muted = true;
     preview.src = previewSources[previewSourceIndex];
@@ -288,6 +299,15 @@
     }, 2200);
   };
   const syncPreview = () => {
+    if (imagePreview) {
+      if (videoVisible && previewMotionAllowed()) {
+        if (!previewMotion.hasAttribute('src')) previewMotion.src = previewMotion.dataset.src;
+      } else {
+        previewMotion.hidden = true;
+        previewMotion.removeAttribute('src');
+      }
+      return;
+    }
     if (videoVisible && previewAllowed()) {
       startPreview();
     } else {
@@ -503,13 +523,15 @@
         preloadShowreel();
       }, { rootMargin: '1200px 0px' });
       preloadVisibility.observe(videoLayout);
-      const previewVisibility = new IntersectionObserver(([entry]) => {
-        if (entry.isIntersecting && previewAllowed()) {
-          preview.preload = 'metadata';
-          preparePreview();
-        }
-      }, { rootMargin: '360px 0px' });
-      previewVisibility.observe(videoLayout);
+      if (!imagePreview) {
+        const previewVisibility = new IntersectionObserver(([entry]) => {
+          if (entry.isIntersecting && previewAllowed()) {
+            preview.preload = 'metadata';
+            preparePreview();
+          }
+        }, { rootMargin: '360px 0px' });
+        previewVisibility.observe(videoLayout);
+      }
     }
   }
 })();
