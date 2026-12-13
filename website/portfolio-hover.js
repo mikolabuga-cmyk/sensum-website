@@ -3,6 +3,16 @@
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const previews = document.querySelectorAll('.portfolio-project__preview');
+  const canHoverPlay = () => finePointer.matches && !reducedMotion.matches && !document.hidden;
+  const warmupObserver = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+    const connection = navigator.connection;
+    if (!canHoverPlay() || connection?.saveData || /2g/.test(connection?.effectiveType ?? '')) return;
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      const video = target.querySelector('video');
+      if (video.preload === 'none') video.preload = 'metadata';
+    }
+  }, { rootMargin: '0px 0px 1400px' }) : null;
   let stopActivePreview;
   const reset = preview => {
     preview.dataset.hoverActive = 'false';
@@ -39,7 +49,7 @@
 
   function setupVideoPreview(preview, screen) {
     const video = screen.querySelector('video');
-    const canHoverPlay = () => finePointer.matches && !reducedMotion.matches && !document.hidden;
+    warmupObserver?.observe(screen);
     if (typeof IntersectionObserver === 'function') {
       const observer = new IntersectionObserver(([entry]) => {
         if (!entry.isIntersecting) stop();
@@ -57,7 +67,7 @@
       if (!canHoverPlay() || event.pointerType === 'touch') return;
       stopActivePreview?.();
       stopActivePreview = stop;
-      video.currentTime = 0;
+      if (video.currentTime > 0) video.currentTime = 0;
       video.play().catch(() => {
         if (video.paused && stopActivePreview === stop) stop();
       });
