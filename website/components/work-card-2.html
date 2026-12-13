@@ -3,7 +3,10 @@
             <div class="portfolio-project__preview portfolio-project__preview--tall">
               <span class="portfolio-project__hover" aria-hidden="true"><span>View<br>Case Study</span></span>
               <div class="portfolio-project__image">
-                <img src="assets/portfolio/references/halden-macbook-grey.jpg" alt="A MacBook displaying the Halden Freight Group account dashboard." width="1920" height="1080" loading="lazy" decoding="async">
+                <picture>
+                  <source type="image/webp" srcset="assets/portfolio/references/halden-macbook-grey-640.webp 640w, assets/portfolio/references/halden-macbook-grey-1280.webp 1280w, assets/portfolio/references/halden-macbook-grey-1920.webp 1920w" sizes="auto, (max-width: 767px) calc(100vw - max(40px, 6.67vw)), min(34vw, 699px)">
+                  <img src="assets/portfolio/references/halden-macbook-grey.jpg" alt="A MacBook displaying the Halden Freight Group account dashboard." width="1920" height="1080" loading="lazy" decoding="async">
+                </picture>
                 <div class="portfolio-project__video-screen portfolio-project__video-screen--halden" aria-hidden="true">
                   <video src="assets/portfolio/references/halden-hover.mp4?v=10s" muted playsinline preload="none" tabindex="-1"></video>
                 </div>

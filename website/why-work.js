@@ -215,6 +215,7 @@
 
   const scrollMotion = matchMedia('(prefers-reduced-motion: no-preference) and (forced-colors: none)');
   const wideLayout = matchMedia('(min-width: 1024px)');
+  const phoneLayout = matchMedia('(max-width: 767px)');
   const videoLayout = card.parentElement;
   const clampProgress = value => Math.min(1, Math.max(0, value));
   const revealEnabled = () => scrollMotion.matches && wideLayout.matches && motionToggle?.dataset.paused !== 'true';
@@ -301,7 +302,8 @@
   const syncPreview = () => {
     if (imagePreview) {
       if (videoVisible && previewMotionAllowed()) {
-        if (!previewMotion.hasAttribute('src')) previewMotion.src = previewMotion.dataset.src;
+        const source = phoneLayout.matches ? previewMotion.dataset.smallSrc : previewMotion.dataset.src;
+        if (previewMotion.getAttribute('src') !== source) previewMotion.src = source;
       } else {
         previewMotion.hidden = true;
         previewMotion.removeAttribute('src');
@@ -485,6 +487,7 @@
   paintFrame();
   scrollMotion.addEventListener('change', scheduleFrame);
   wideLayout.addEventListener('change', scheduleFrame);
+  if (imagePreview) phoneLayout.addEventListener('change', syncPreview);
   reducedMotion.addEventListener('change', syncPreview);
   window.addEventListener('scroll', scheduleFrame, { passive: true });
   window.addEventListener('resize', scheduleFrame, { passive: true });

@@ -3,7 +3,10 @@
             <div class="portfolio-project__preview">
               <span class="portfolio-project__hover" aria-hidden="true"><span>View<br>Case Study</span></span>
               <div class="portfolio-project__image">
-                <img class="portfolio-project__screen-preview portfolio-project__screen-preview--poligon" src="assets/portfolio/references/poligon-mobile.jpg?v=3840x2880" alt="Three Polygon mobile screens showing the renovation questionnaire, home page, and cost estimate." width="1920" height="1440" loading="lazy" decoding="async">
+                <picture>
+                  <source type="image/webp" srcset="assets/portfolio/references/poligon-mobile-640.webp 640w, assets/portfolio/references/poligon-mobile-1280.webp 1280w, assets/portfolio/references/poligon-mobile-1920.webp 1920w" sizes="auto, (max-width: 767px) calc(100vw - max(40px, 6.67vw)), min(40vw, 822px)">
+                  <img class="portfolio-project__screen-preview portfolio-project__screen-preview--poligon" src="assets/portfolio/references/poligon-mobile.jpg?v=3840x2880" alt="Three Polygon mobile screens showing the renovation questionnaire, home page, and cost estimate." width="1920" height="1440" loading="lazy" decoding="async">
+                </picture>
                 <div class="portfolio-project__video-screen portfolio-project__video-screen--poligon" aria-hidden="true">
                   <video src="assets/portfolio/references/polygon-homepage-reveal.mp4" muted playsinline preload="none" tabindex="-1"></video>
                 </div>

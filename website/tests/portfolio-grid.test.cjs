@@ -74,6 +74,11 @@ test('four selected projects link to their case studies in independent-column re
   assert.deepEqual(previews, ['oryx-tablet-sky.jpg', 'poligon-mobile.jpg', 'halden-macbook-grey.jpg', 'orvia-monitor.jpg']);
   for (const preview of previews) {
     assert.ok(fs.statSync(`website/assets/portfolio/references/${preview}`).size > 1000);
+    for (const width of [640, 1280, 1920]) {
+      const candidate = preview.replace(/\.jpg$/, `-${width}.webp`);
+      assert.ok(section.includes(`${candidate} ${width}w`));
+      assert.ok(fs.statSync(`website/assets/portfolio/references/${candidate}`).size > 1000);
+    }
   }
   const links = [...section.matchAll(/<a class="portfolio-project__link" href="([^"]+)" aria-labelledby="work-(\d)-title work-\2-summary"/g)];
   const caseStudyBase = 'work/';
