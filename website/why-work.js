@@ -45,7 +45,8 @@
     preview.hidden = true;
     previewMotion.addEventListener('load', () => {
       clearTimeout(motionLoadTimer);
-      previewMotion.hidden = !previewMotion.hasAttribute('src');
+      previewMotion.hidden = !videoVisible || !previewMotion.hasAttribute('src');
+      preloadShowreel();
     });
     previewMotion.addEventListener('error', useCompactMotion);
   }
@@ -230,6 +231,7 @@
   const revealEnabled = () => scrollMotion.matches && wideLayout.matches && motionToggle?.dataset.paused !== 'true';
   let frame = 0;
   let nearViewport = false;
+  let previewNear = false;
   let videoVisible = false;
   let lastReveal;
 
@@ -275,6 +277,7 @@
     previewSources = tiers.flatMap(tier => previewFormats.map(format => format.dataset[tier]).filter(Boolean));
     if (!previewSources.length) return false;
     previewSourceIndex = 0;
+    preview.preload = 'auto';
     selectPreview();
     return true;
   };
@@ -285,6 +288,7 @@
   const startPreview = () => {
     if (!videoVisible || !previewAllowed()) return;
     if (!preparePreview()) return;
+    if (!preview.paused && preview.currentTime > 0) return;
     stopPreviewAttempt();
     const attempt = previewAttempt;
     const start = preview.currentTime;
@@ -304,21 +308,26 @@
     preview.play().catch(error => {
       if (error.name !== 'AbortError') fail(error.name === 'NotAllowedError');
     });
-    // A resolved play() can still leave WebKit on the poster or first frame.
+    // Keep buffering the selected quality if the network is slow to deliver a frame.
     previewTimer = setTimeout(() => {
-      if (preview.currentTime === start || preview.paused) fail(false);
-    }, 2200);
+      if (preview.currentTime === start || preview.paused) previewPlay.hidden = false;
+    }, 5000);
   };
   const syncPreview = () => {
     if (imagePreview) {
-      if (videoVisible && previewMotionAllowed()) {
+      if ((previewNear || videoVisible) && previewMotionAllowed()) {
         const source = wideLayout.matches ? previewMotion.dataset.src :
           phoneLayout.matches ? previewMotion.dataset.smallSrc : previewMotion.dataset.compactSrc;
         if (requestedMotionSource !== source) {
           requestedMotionSource = source;
           clearTimeout(motionLoadTimer);
           previewMotion.src = source;
-          if (source === previewMotion.dataset.src) motionLoadTimer = setTimeout(useCompactMotion, 7500);
+        }
+        const ready = previewMotion.complete && previewMotion.naturalWidth > 0;
+        previewMotion.hidden = !videoVisible || !ready;
+        if (videoVisible && !ready && previewMotion.getAttribute('src') === previewMotion.dataset.src) {
+          clearTimeout(motionLoadTimer);
+          motionLoadTimer = setTimeout(useCompactMotion, 7500);
         }
       } else {
         requestedMotionSource = undefined;
@@ -328,6 +337,7 @@
       }
       return;
     }
+    if (previewNear && previewAllowed()) preparePreview();
     if (videoVisible && previewAllowed()) {
       startPreview();
     } else {
@@ -337,7 +347,10 @@
     }
   };
   preview.addEventListener('timeupdate', () => {
-    if (!preview.paused && preview.currentTime > 0) previewPlay.hidden = true;
+    if (!preview.paused && preview.currentTime > 0) {
+      clearTimeout(previewTimer);
+      previewPlay.hidden = true;
+    }
   });
   previewPlay.addEventListener('click', () => {
     if (preview.error) {
@@ -346,17 +359,20 @@
     }
     startPreview();
   });
-  let preloadNear = false;
   let preloadIntent = false;
   const preloadShowreel = () => {
     const quality = getQuality(fullQualityDownlink);
-    if (document.hidden || dialog.open || document.documentElement.hasAttribute('data-loading') ||
-        quality === 'liteSrc' || (!preloadNear && !preloadIntent)) return;
+    if (typeof dialog.showModal !== 'function' || document.hidden || dialog.open ||
+        document.documentElement.hasAttribute('data-loading') ||
+        quality === 'liteSrc' || video.hasAttribute('src') || (!previewNear && !preloadIntent)) return;
+    const previewHasBuffer = imagePreview ? previewMotion.complete && previewMotion.naturalWidth > 0 :
+      preview.buffered.length > 0 && preview.buffered.end(0) - preview.currentTime >= 3;
+    if (previewMotionAllowed() && !previewHasBuffer && !preloadIntent) return;
     // Buffer the same element that receives the user's click.
     video.preload = quality === 'src' ? 'auto' : 'metadata';
-    if (video.hasAttribute('src')) return;
     prepareSources();
   };
+  preview.addEventListener('progress', preloadShowreel);
 
   if (typeof dialog.showModal === 'function') {
     let controlsTimer;
@@ -541,21 +557,11 @@
       syncPreview();
     }, { threshold: .25 });
     videoVisibility.observe(card);
-    if (typeof dialog.showModal === 'function') {
-      const preloadVisibility = new IntersectionObserver(([entry]) => {
-        preloadNear = entry.isIntersecting;
-        preloadShowreel();
-      }, { rootMargin: '1200px 0px' });
-      preloadVisibility.observe(videoLayout);
-      if (!imagePreview) {
-        const previewVisibility = new IntersectionObserver(([entry]) => {
-          if (entry.isIntersecting && previewAllowed()) {
-            preview.preload = 'metadata';
-            preparePreview();
-          }
-        }, { rootMargin: '360px 0px' });
-        previewVisibility.observe(videoLayout);
-      }
-    }
+    const preloadVisibility = new IntersectionObserver(([entry]) => {
+      previewNear = entry.isIntersecting;
+      syncPreview();
+      preloadShowreel();
+    }, { rootMargin: '1250px 0px' });
+    preloadVisibility.observe(videoLayout);
   }
 })();
