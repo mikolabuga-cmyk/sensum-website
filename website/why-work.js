@@ -32,13 +32,22 @@
   const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const imagePreview = appleMobile || /AppleWebKit\/.*Version\/.*Safari\//.test(navigator.userAgent);
+  let requestedMotionSource;
+  let motionLoadTimer;
+  const useCompactMotion = () => {
+    if (previewMotion.getAttribute('src') === previewMotion.dataset.src) {
+      previewMotion.src = previewMotion.dataset.compactSrc;
+    }
+  };
   if (imagePreview) {
     // Safari can leave a black video layer even when the muted media clock advances.
     // The same footage plays as an image, independently of the video layer.
     preview.hidden = true;
     previewMotion.addEventListener('load', () => {
+      clearTimeout(motionLoadTimer);
       previewMotion.hidden = !previewMotion.hasAttribute('src');
     });
+    previewMotion.addEventListener('error', useCompactMotion);
   }
   let sources = [];
   let sourceIndex = 0;
@@ -305,8 +314,15 @@
       if (videoVisible && previewMotionAllowed()) {
         const source = wideLayout.matches ? previewMotion.dataset.src :
           phoneLayout.matches ? previewMotion.dataset.smallSrc : previewMotion.dataset.compactSrc;
-        if (previewMotion.getAttribute('src') !== source) previewMotion.src = source;
+        if (requestedMotionSource !== source) {
+          requestedMotionSource = source;
+          clearTimeout(motionLoadTimer);
+          previewMotion.src = source;
+          if (source === previewMotion.dataset.src) motionLoadTimer = setTimeout(useCompactMotion, 7500);
+        }
       } else {
+        requestedMotionSource = undefined;
+        clearTimeout(motionLoadTimer);
         previewMotion.hidden = true;
         previewMotion.removeAttribute('src');
       }
