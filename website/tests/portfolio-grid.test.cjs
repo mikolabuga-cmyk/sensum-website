@@ -83,6 +83,11 @@ test('four selected projects link to their case studies in independent-column re
     [`${caseStudyBase}telecom-workspace.html`, '2'],
     [`${caseStudyBase}hr-platform.html`, '3'],
   ]);
+  for (const [link, href] of links) {
+    const page = fs.readFileSync(`website/${href}`, 'utf8');
+    assert.match(page, /rel="preload" href="[^"]+google-sans-variable-latin\.woff2"/, link);
+    assert.doesNotMatch(page, /rel="preload" href="[^"]+\.ttf"/, link);
+  }
   assert.equal((section.match(/View<br>Case Study/g) || []).length, links.length);
   assert.ok(!html.includes('portfolio-shelf'));
   assert.ok(!html.includes('portfolio-view'));

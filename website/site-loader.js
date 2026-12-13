@@ -37,7 +37,7 @@
     window.addEventListener('pageshow', () => { history.scrollRestoration = 'auto'; }, { once: true });
     return;
   }
-  const duration = 4000;
+  const duration = 4200;
   const dotRevealDelay = 1000;
   const logoRevealDuration = dotRevealDelay + 350;
   const wordSpeed = .9;
@@ -158,12 +158,8 @@
         lastPercent = percent;
       }
       if (introElapsed >= sequenceDuration) {
-        const finish = () => {
-          if (dismissed) return;
-          counter.textContent = '100%';
-          exitTimer = setTimeout(reveal, 160 * timeScale);
-        };
-        fontsReady.then(finish);
+        counter.textContent = '100%';
+        exitTimer = setTimeout(reveal, 160 * timeScale);
         return;
       }
       frame = requestAnimationFrame(tick);

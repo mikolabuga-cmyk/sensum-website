@@ -17,7 +17,7 @@
   const status = player.querySelector('.why-work__player-status');
   const motionToggle = document.querySelector('.motion-toggle');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const fullQualityDownlink = 5;
+  const fullQualityDownlink = 1.25;
   const getQuality = minimumDownlink => {
     const connection = navigator.connection;
     const downlink = connection?.downlink ?? Infinity;
@@ -233,53 +233,87 @@
       frame = requestAnimationFrame(paintFrame);
     }
   };
-  const previewFormats = [...preview.querySelectorAll('source')];
+  const previewFormats = [...preview.querySelectorAll('source')].filter(source => preview.canPlayType(source.type));
+  let previewSources = [];
+  let previewSourceIndex = 0;
+  let previewAttempt = 0;
+  let previewTimer;
   // Safari can report a focused document as hidden even while its window is onscreen.
   const previewAllowed = () => (!document.hidden || document.hasFocus()) && !dialog.open &&
     !document.documentElement.hasAttribute('data-loading') &&
     !reducedMotion.matches && !navigator.connection?.saveData && motionToggle?.dataset.paused !== 'true';
+  const selectPreview = () => {
+    preview.muted = true;
+    preview.src = previewSources[previewSourceIndex];
+  };
   const preparePreview = () => {
-    if (previewFormats[0].hasAttribute('src')) return;
-    const quality = getQuality(2.5) === 'src' ? 'src' : 'liteSrc';
-    for (const format of previewFormats) format.src = format.dataset[quality];
-    preview.load();
+    if (preview.hasAttribute('src')) return true;
+    const quality = getQuality(1.25) === 'src' ? 'src' : 'liteSrc';
+    const tiers = quality === 'src' ? ['src', 'liteSrc'] : ['liteSrc'];
+    previewSources = tiers.flatMap(tier => previewFormats.map(format => format.dataset[tier]));
+    if (!previewSources.length) return false;
+    previewSourceIndex = 0;
+    selectPreview();
+    return true;
+  };
+  const stopPreviewAttempt = () => {
+    clearTimeout(previewTimer);
+    previewAttempt++;
   };
   const startPreview = () => {
-    // Set the properties before loading so WebKit applies its silent autoplay rules.
+    if (!videoVisible || !previewAllowed()) return;
+    if (!preparePreview()) return;
+    stopPreviewAttempt();
+    const attempt = previewAttempt;
+    const start = preview.currentTime;
+    const fail = blocked => {
+      if (attempt !== previewAttempt || !videoVisible || !previewAllowed()) return;
+      stopPreviewAttempt();
+      if (blocked || previewSourceIndex + 1 >= previewSources.length) {
+        preview.pause();
+        previewPlay.hidden = false;
+        return;
+      }
+      previewSourceIndex++;
+      selectPreview();
+      startPreview();
+    };
     preview.muted = true;
-    preview.autoplay = true;
-    preparePreview();
-    if (!preview.paused) return;
     preview.play().catch(error => {
-      if (error.name === 'NotAllowedError' && videoVisible && previewAllowed()) previewPlay.hidden = false;
+      if (error.name !== 'AbortError') fail(error.name === 'NotAllowedError');
     });
+    // A resolved play() can still leave WebKit on the poster or first frame.
+    previewTimer = setTimeout(() => {
+      if (preview.currentTime === start || preview.paused) fail(false);
+    }, 2200);
   };
   const syncPreview = () => {
     if (videoVisible && previewAllowed()) {
       startPreview();
     } else {
-      preview.autoplay = false;
+      stopPreviewAttempt();
       preview.pause();
       previewPlay.hidden = true;
     }
   };
   preview.addEventListener('timeupdate', () => {
-    // Safari can report playing at zero before its autoplay policy pauses the video.
-    if (!previewPlay.hidden && !preview.paused && preview.currentTime > 0) previewPlay.hidden = true;
+    if (!preview.paused && preview.currentTime > 0) previewPlay.hidden = true;
   });
-  preview.addEventListener('pause', () => {
-    if (preview.autoplay && videoVisible && previewAllowed()) previewPlay.hidden = false;
+  previewPlay.addEventListener('click', () => {
+    if (preview.error) {
+      preview.removeAttribute('src');
+      preview.load();
+    }
+    startPreview();
   });
-  previewPlay.addEventListener('click', startPreview);
   let preloadNear = false;
   let preloadIntent = false;
   const preloadShowreel = () => {
     const quality = getQuality(fullQualityDownlink);
-    if (document.hidden || dialog.open || quality === 'liteSrc') return;
-    const canBuffer = quality === 'src' && (preloadNear || preloadIntent);
-    if (!canBuffer && quality !== 'src' && !preloadNear) return;
-    // Start the metadata request during the intro. Promote that same player near the reel.
-    video.preload = canBuffer ? 'auto' : 'metadata';
+    if (document.hidden || dialog.open || document.documentElement.hasAttribute('data-loading') ||
+        quality === 'liteSrc' || (!preloadNear && !preloadIntent)) return;
+    // Buffer the same element that receives the user's click.
+    video.preload = quality === 'src' ? 'auto' : 'metadata';
     if (video.hasAttribute('src')) return;
     prepareSources();
   };
@@ -399,9 +433,8 @@
       syncPreview();
       if (appleMobile) {
         // Release the inline video's decoder and media session before the audible player starts.
-        const formats = preview.querySelectorAll('source[src]');
-        if (formats.length) {
-          for (const format of formats) format.removeAttribute('src');
+        if (preview.hasAttribute('src')) {
+          preview.removeAttribute('src');
           preview.load();
         }
       }
@@ -448,8 +481,6 @@
     };
     watch.addEventListener('pointerenter', warmOnIntent, { once: true });
     watch.addEventListener('focus', warmOnIntent, { once: true });
-    // Wait for the current paint so the reel doesn't compete with the first visible frame.
-    requestAnimationFrame(preloadShowreel);
   }
   motionToggle?.addEventListener('click', () => {
     scheduleFrame();
@@ -470,12 +501,15 @@
       const preloadVisibility = new IntersectionObserver(([entry]) => {
         preloadNear = entry.isIntersecting;
         preloadShowreel();
-        if (preloadNear && previewAllowed()) {
+      }, { rootMargin: '1200px 0px' });
+      preloadVisibility.observe(videoLayout);
+      const previewVisibility = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting && previewAllowed()) {
           preview.preload = 'metadata';
           preparePreview();
         }
-      }, { rootMargin: '1400px 0px' });
-      preloadVisibility.observe(videoLayout);
+      }, { rootMargin: '360px 0px' });
+      previewVisibility.observe(videoLayout);
     }
   }
 })();
