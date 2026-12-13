@@ -260,9 +260,10 @@
   };
   const preparePreview = () => {
     if (preview.hasAttribute('src')) return true;
-    const quality = getQuality(1.25) === 'src' ? 'src' : 'liteSrc';
-    const tiers = quality === 'src' ? ['src', 'liteSrc'] : ['liteSrc'];
-    previewSources = tiers.flatMap(tier => previewFormats.map(format => format.dataset[tier]));
+    const quality = getQuality(.75);
+    const tiers = quality === 'liteSrc' ? ['liteSrc'] : ['compactSrc', 'liteSrc'];
+    if (quality === 'src' && wideLayout.matches) tiers.unshift('src');
+    previewSources = tiers.flatMap(tier => previewFormats.map(format => format.dataset[tier]).filter(Boolean));
     if (!previewSources.length) return false;
     previewSourceIndex = 0;
     selectPreview();
@@ -302,7 +303,8 @@
   const syncPreview = () => {
     if (imagePreview) {
       if (videoVisible && previewMotionAllowed()) {
-        const source = phoneLayout.matches ? previewMotion.dataset.smallSrc : previewMotion.dataset.src;
+        const source = wideLayout.matches ? previewMotion.dataset.src :
+          phoneLayout.matches ? previewMotion.dataset.smallSrc : previewMotion.dataset.compactSrc;
         if (previewMotion.getAttribute('src') !== source) previewMotion.src = source;
       } else {
         previewMotion.hidden = true;
@@ -487,7 +489,10 @@
   paintFrame();
   scrollMotion.addEventListener('change', scheduleFrame);
   wideLayout.addEventListener('change', scheduleFrame);
-  if (imagePreview) phoneLayout.addEventListener('change', syncPreview);
+  if (imagePreview) {
+    phoneLayout.addEventListener('change', syncPreview);
+    wideLayout.addEventListener('change', syncPreview);
+  }
   reducedMotion.addEventListener('change', syncPreview);
   window.addEventListener('scroll', scheduleFrame, { passive: true });
   window.addEventListener('resize', scheduleFrame, { passive: true });
