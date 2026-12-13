@@ -260,6 +260,7 @@
   let previewSourceIndex = 0;
   let previewAttempt = 0;
   let previewTimer;
+  let previewPosition = 0;
   // Safari can report a focused document as hidden even while its window is onscreen.
   const previewMotionAllowed = () => !dialog.open &&
     !document.documentElement.hasAttribute('data-loading') &&
@@ -322,11 +323,24 @@
     }, 5000);
   };
   const startBufferedPreview = () => {
-    if (imagePreview || !videoVisible || !previewAllowed() || !preparePreview()) return;
-    if (preview.error || preview.currentTime > 0 || previewBufferAhead() >= 2.5) startPreview();
+    if (imagePreview || !videoVisible || !previewAllowed() || !preparePreview() || preview.seeking) return;
+    if (preview.error || previewBufferAhead() >= Math.min(2.5, preview.duration - preview.currentTime)) startPreview();
+  };
+  const releaseDownload = media => {
+    if (!media.hasAttribute('src')) return;
+    media.preload = 'none';
+    media.removeAttribute('src');
+    media.load();
   };
   const syncPreview = () => {
     const shouldWarm = previewNear && scrollY > 0;
+    if (!previewNear && !videoVisible && !dialog.open && videoLayout.getBoundingClientRect().bottom <= 0) {
+      if (!imagePreview && preview.hasAttribute('src')) {
+        previewPosition = preview.currentTime;
+        releaseDownload(preview);
+      }
+      releaseDownload(video);
+    }
     if (imagePreview) {
       if ((shouldWarm || videoVisible) && previewMotionAllowed()) {
         const source = wideLayout.matches ? previewMotion.dataset.src :
@@ -365,7 +379,12 @@
       previewPlay.hidden = true;
     }
   });
-  for (const event of ['progress', 'canplaythrough', 'error']) {
+  preview.addEventListener('loadedmetadata', () => {
+    if (!previewPosition) return;
+    preview.currentTime = Math.min(previewPosition, preview.duration);
+    previewPosition = 0;
+  });
+  for (const event of ['progress', 'canplaythrough', 'seeked', 'error']) {
     preview.addEventListener(event, startBufferedPreview);
   }
   previewPlay.addEventListener('click', () => {
@@ -381,7 +400,8 @@
     if (typeof dialog.showModal !== 'function' || document.hidden || dialog.open ||
         document.documentElement.hasAttribute('data-loading') ||
         quality === 'liteSrc' || video.hasAttribute('src') || (!previewNear && !preloadIntent)) return;
-    if (!preloadIntent && videoLayout.getBoundingClientRect().top > innerHeight + 1200) return;
+    const bounds = videoLayout.getBoundingClientRect();
+    if (bounds.bottom <= 0 || (!preloadIntent && bounds.top > innerHeight + 1200)) return;
     const previewHasBuffer = imagePreview ? previewMotion.complete && previewMotion.naturalWidth > 0 :
       previewBufferAhead() >= 5;
     if (previewMotionAllowed() && !previewHasBuffer && !preloadIntent) return;
@@ -585,7 +605,7 @@
       previewNear = entry.isIntersecting;
       syncPreview();
       preloadShowreel();
-    }, { rootMargin: '2100px 0px' });
+    }, { rootMargin: '0px 0px 2100px' });
     preloadVisibility.observe(videoLayout);
   }
 })();
