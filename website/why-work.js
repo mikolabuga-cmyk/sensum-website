@@ -285,10 +285,18 @@
     clearTimeout(previewTimer);
     previewAttempt++;
   };
+  const previewBufferAhead = () => {
+    for (let index = 0; index < preview.buffered.length; index++) {
+      if (preview.buffered.start(index) <= preview.currentTime && preview.buffered.end(index) > preview.currentTime) {
+        return preview.buffered.end(index) - preview.currentTime;
+      }
+    }
+    return 0;
+  };
   const startPreview = () => {
     if (!videoVisible || !previewAllowed()) return;
     if (!preparePreview()) return;
-    if (!preview.paused && preview.currentTime > 0) return;
+    if (!preview.paused) return;
     stopPreviewAttempt();
     const attempt = previewAttempt;
     const start = preview.currentTime;
@@ -312,6 +320,10 @@
     previewTimer = setTimeout(() => {
       if (preview.currentTime === start || preview.paused) previewPlay.hidden = false;
     }, 5000);
+  };
+  const startBufferedPreview = () => {
+    if (imagePreview || !videoVisible || !previewAllowed() || !preparePreview()) return;
+    if (preview.error || preview.currentTime > 0 || previewBufferAhead() >= 2.5) startPreview();
   };
   const syncPreview = () => {
     const shouldWarm = previewNear && scrollY > 0;
@@ -340,7 +352,7 @@
     }
     if (shouldWarm && previewAllowed()) preparePreview();
     if (videoVisible && previewAllowed()) {
-      startPreview();
+      startBufferedPreview();
     } else {
       stopPreviewAttempt();
       preview.pause();
@@ -353,6 +365,9 @@
       previewPlay.hidden = true;
     }
   });
+  for (const event of ['progress', 'canplaythrough', 'error']) {
+    preview.addEventListener(event, startBufferedPreview);
+  }
   previewPlay.addEventListener('click', () => {
     if (preview.error) {
       preview.removeAttribute('src');
@@ -368,7 +383,7 @@
         quality === 'liteSrc' || video.hasAttribute('src') || (!previewNear && !preloadIntent)) return;
     if (!preloadIntent && videoLayout.getBoundingClientRect().top > innerHeight + 1200) return;
     const previewHasBuffer = imagePreview ? previewMotion.complete && previewMotion.naturalWidth > 0 :
-      preview.buffered.length > 0 && preview.buffered.end(0) - preview.currentTime >= 3;
+      previewBufferAhead() >= 5;
     if (previewMotionAllowed() && !previewHasBuffer && !preloadIntent) return;
     // Buffer the same element that receives the user's click.
     video.preload = quality === 'src' ? 'auto' : 'metadata';
