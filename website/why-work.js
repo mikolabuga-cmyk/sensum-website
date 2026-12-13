@@ -224,7 +224,12 @@
     }
   };
   const scheduleFrame = () => {
-    if (!frame && nearViewport && revealEnabled()) {
+    if (!nearViewport || !revealEnabled()) return;
+    // Safari can suspend animation frames while a focused window is reported hidden.
+    if (document.hidden && document.hasFocus()) {
+      cancelAnimationFrame(frame);
+      paintFrame();
+    } else if (!frame) {
       frame = requestAnimationFrame(paintFrame);
     }
   };

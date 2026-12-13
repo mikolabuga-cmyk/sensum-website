@@ -118,6 +118,8 @@
 }
 .why-work__preview-play:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media screen and (min-width: 1024px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  /* Keep WebKit's video surface separate from the animated crop. */
+  .why-work__preview { transform: translateZ(0); }
   .benefit-card--video:not(:has(> .why-work__dialog[data-inline][open])) {
     --showreel-crop-x: calc(.24 * (1 - var(--showreel-reveal, 1)));
     --showreel-crop-y: calc(.25 * (1 - var(--showreel-reveal, 1)));
