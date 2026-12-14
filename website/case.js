@@ -36,8 +36,11 @@
   }
   const observer = new IntersectionObserver(entries => {
     entries.forEach(({ target, isIntersecting }) => {
-      if (isIntersecting) target.play().catch(() => { target.controls = true; });
-      else target.pause();
+      if (isIntersecting) {
+        target.play().catch(error => {
+          if (error.name !== 'AbortError' && !target.hasAttribute('data-autoplay-preview')) target.controls = true;
+        });
+      } else target.pause();
     });
   }, { threshold: .35 });
   videos.forEach(video => observer.observe(video));
