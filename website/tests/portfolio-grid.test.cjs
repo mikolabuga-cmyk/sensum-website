@@ -83,7 +83,7 @@ test('four selected projects link to their case studies in independent-column re
   const links = [...section.matchAll(/<a class="portfolio-project__link" href="([^"]+)" aria-labelledby="work-(\d)-title work-\2-summary"/g)];
   const caseStudyBase = 'work/';
   assert.deepEqual(links.map(match => [match[1], match[2]]), [
-    [`${caseStudyBase}lynx.html`, '0'],
+    [`${caseStudyBase}oryx.html`, '0'],
     [`${caseStudyBase}plinth.html`, '1'],
     [`${caseStudyBase}telecom-workspace.html`, '2'],
     [`${caseStudyBase}hr-platform.html`, '3'],

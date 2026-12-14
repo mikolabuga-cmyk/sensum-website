@@ -1,6 +1,8 @@
 /* Case study pages. Built from the shared tokens: paper surfaces, one inverse
    chapter, Google Sans at 400. Colour comes from the product media only. */
 .case-page { --case-panel: #e9e8e3; background: var(--color-gallery-surface); color: var(--color-text); }
+.case-page .site-footer__contact { inline-size: min(100%, 60rem); justify-self: center; }
+.case-page .site-footer__contact h2 { text-wrap: balance; }
 
 /* The homepage paper (why-work.css), drawn so that no join can show:
    - one continuous 4px dot grid across the whole page, anchored to its bottom
@@ -74,8 +76,31 @@
 .case-media img, .case-media video { border-radius: 24px; border: 1px solid rgb(26 37 48 / .08); background: var(--case-panel); }
 .case-media figcaption { margin-top: 14px; font-size: 14px; line-height: 1.4; color: var(--color-text-secondary); }
 
-/* A screenshot that carries its own device frame: match its corner so no dark tips show. */
-.case-media--device img { border: 0; border-radius: 3.2% / 5.05%; }
+/* Match the corner of media with a built-in device frame. */
+.case-media--device :is(img, video) { border: 0; border-radius: 3.2% / 5.05%; }
+.case-screen-frame--oryx {
+  padding: 0.85%;
+  border-radius: 3.2% / 5.05%;
+  background: #25221e url("assets/cases/oryx/hero.webp") center / 100% 100%;
+}
+.case-media--device .case-screen-frame--oryx video { border-radius: 2.4% / 3.8%; }
+.case-screen-crop--oryx {
+  position: relative;
+  aspect-ratio: 1570 / 994;
+  border-radius: 5.1% / 8.1%;
+  overflow: hidden;
+}
+.case-screen-crop--oryx img {
+  /* The bezel occupies (115, 110) to (1685, 1104) in the 1800 × 1222 export. */
+  position: absolute;
+  top: -11.07%;
+  left: -7.32%;
+  width: 114.65%;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
 
 /* Key question: the one inverse chapter */
 .case-question { margin-top: var(--section-space); padding: var(--section-space) var(--gutter); background: var(--color-inverse-canvas); color: var(--color-inverse-text); }
@@ -96,12 +121,27 @@
 .decision--key { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--grid-gap); align-items: start; margin-top: clamp(40px, 4.5vw, 72px); padding-top: 24px; border-top: 1px solid var(--color-text); }
 .decision--key .decision__copy { display: grid; gap: 14px; position: sticky; top: 112px; }
 .decision__status { width: fit-content; padding: 5px 12px; border-radius: var(--radius-pill); background: var(--color-control-primary); color: #fff; font-size: 13px; line-height: 1.4; }
-.decision__compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-.decision__compare figure { padding: clamp(12px, 1.4vw, 20px); border-radius: 24px; background: var(--case-panel); }
+.decision__compare {
+  --compare-gap: 16px;
+  --compare-padding: clamp(12px, 1.4vw, 20px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--compare-gap);
+}
+.decision__compare figure { padding: var(--compare-padding); border-radius: 24px; background: var(--case-panel); }
 .decision__compare figure + figure { background: #f1e6cf; }
+@media (width > 760px) {
+  .decision__compare--aligned {
+    /* Divide the video space in inverse proportion to the source heights, then restore the panel padding. */
+    --video-space: calc(100% - var(--compare-gap) - 4 * var(--compare-padding));
+    grid-template-columns: calc(var(--video-space) * 712 / 1450 + 2 * var(--compare-padding)) minmax(0, 1fr);
+  }
+}
 .decision__compare figcaption { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 14px; line-height: 1.4; }
 .decision__compare figcaption b { font-weight: var(--weight-medium); }
 .decision__compare figcaption span { color: var(--color-text-secondary); text-align: right; }
+.decision__compare figure.decision__card--oryx-after { background: #f1e6cf url("assets/cases/oryx/after-background.jpg") center / cover; }
+.decision__card--oryx-after figcaption span { color: var(--color-text); }
 .decision__compare video, .decision__compare img { border-radius: 10px; }
 .decision-rows { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--grid-gap); margin-top: clamp(40px, 4.5vw, 72px); }
 .decision-rows .decision { display: grid; gap: 12px; align-content: start; padding-top: 24px; border-top: 1px solid rgb(26 37 48 / .16); }
@@ -237,6 +277,6 @@
   .case-stats.case-stats--compare dt { font-size: 44px; }
   .case-diagram { border-radius: 16px; }
   .case-media img, .case-media video, .decision__compare figure, .decision__visual { border-radius: 16px; }
-  .case-media--device img { border-radius: 3.2% / 5.05%; }
+  .case-media--device :is(img, video) { border-radius: 3.2% / 5.05%; }
 }
 @media print { .case-question { background: none; color: inherit; } }

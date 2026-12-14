@@ -2,7 +2,7 @@
 
 Read this before you add or change a case. It is the brief for anyone, person or agent, who builds a case page. Visual rules live in [DESIGN-SYSTEM.md](../DESIGN-SYSTEM.md) (section “Case studies”); this file covers content, process and files.
 
-Reference pages: `hr-platform.html` (plain template, video hero, crops), `telecom-workspace.html` (video hero, flowchart video), `lynx.html` (decision rows, before/after videos), `plinth.html` (the one case with a coded prototype).
+Reference pages: `hr-platform.html` (plain template, video hero, crops), `telecom-workspace.html` (video hero, flowchart video), `oryx.html` (decision rows, before/after videos), `plinth.html` (the one case with a coded prototype).
 
 ## What a case is for
 
