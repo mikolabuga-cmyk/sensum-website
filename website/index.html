@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="site-loader.css?v=20261104-half-second-dot">
   <script src="site-loader.js?v=4200ms-intro"></script>
   <script src="text-motion.js?v=20261018-heading-smooth" defer></script>
-  <link rel="stylesheet" href="styles.css?v=local-performance">
+  <link rel="stylesheet" href="styles.css?v=mobile-menu-toggle-bounce">
   <link rel="stylesheet" href="portfolio-grid.css?v=hover-only">
   <link rel="stylesheet" href="services.css?v=services-process-spacing">
   <link rel="stylesheet" href="particle-portrait.css?v=team-intro-natural-scroll">
@@ -29,7 +29,7 @@
   <script src="portfolio-previews.js?v=20261210-compact-previews" defer></script>
   <script src="particle-field.js?v=hero-entrance-sync" type="module"></script>
   <script src="hero-type.js?v=hero-entrance-sync" defer></script>
-  <script src="site.js?v=preview-section-links" defer></script>
+  <script src="site.js?v=mobile-menu" defer></script>
   <script src="nav-scroll.js?v=20261020-header-theme" defer></script>
   <script src="vendor/gsap.min.js" defer></script>
   <script src="vendor/ScrollTrigger.min.js" defer></script>
@@ -94,9 +94,20 @@
             <a class="text-link" href="mailto:hi@sensum.company">hi@sensum.company <span aria-hidden="true">↗</span></a>
           </div>
         </details>
+        <div class="nav-item nav-item--mobile-contact">
+          <a class="nav-link" href="mailto:hi@sensum.company">
+            <svg class="nav-dots" viewBox="1 1 18 18" width="24" height="24" aria-hidden="true" focusable="false">
+              <circle cx="4" cy="16" r=".95"/><circle cx="7" cy="13" r=".95"/><circle cx="10" cy="10" r=".95"/>
+              <circle cx="13" cy="7" r=".95"/><circle cx="16" cy="4" r=".95"/>
+              <circle cx="7" cy="4" r=".95"/><circle cx="10" cy="4" r=".95"/><circle cx="13" cy="4" r=".95"/>
+              <circle cx="16" cy="7" r=".95"/><circle cx="16" cy="10" r=".95"/><circle cx="16" cy="13" r=".95"/>
+            </svg>
+            <span>Contact</span>
+          </a>
+        </div>
       </nav>
       <div class="header-actions">
-        <button class="menu-toggle" type="button" aria-label="Open navigation" aria-controls="primary-nav" aria-expanded="false" hidden><span></span><span></span></button>
+        <button class="menu-toggle" type="button" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="mobile-menu" aria-expanded="false" hidden><span></span><span></span></button>
         <a data-email="hi@sensum.company" class="button button--email button--header" href="mailto:hi@sensum.company" aria-label="Contact by email">
           <span class="email-reveal" data-email="hi@sensum.company" aria-hidden="true"><span class="email-reveal__label">Contact</span></span>
           <svg class="contact-nav-dots" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
@@ -114,8 +125,16 @@
           </svg>
         </a>
       </div>
+      <dialog class="mobile-menu" id="mobile-menu" aria-label="Site menu">
+        <div class="mobile-menu__header">
+          <a class="brand" href="#top" aria-label="Sensum home"><span class="wordmark">sensum</span></a>
+          <button class="mobile-menu__close" type="button" aria-label="Close navigation" autofocus><span></span><span></span></button>
+        </div>
+        <div class="mobile-menu__links"></div>
+      </dialog>
     </header>
   </div>
+
   <main id="main" tabindex="-1">
   <div class="hero-scroll-track">
   <div class="hero-shell">

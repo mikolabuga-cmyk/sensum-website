@@ -21,10 +21,28 @@
             <a class="text-link" href="mailto:hi@sensum.company">hi@sensum.company <span aria-hidden="true">↗</span></a>
           </div>
         </details>
+        <div class="nav-item nav-item--mobile-contact">
+          <a class="nav-link" href="mailto:hi@sensum.company">
+            <svg class="nav-dots" viewBox="1 1 18 18" width="24" height="24" aria-hidden="true" focusable="false">
+              <circle cx="4" cy="16" r=".95"/><circle cx="7" cy="13" r=".95"/><circle cx="10" cy="10" r=".95"/>
+              <circle cx="13" cy="7" r=".95"/><circle cx="16" cy="4" r=".95"/>
+              <circle cx="7" cy="4" r=".95"/><circle cx="10" cy="4" r=".95"/><circle cx="13" cy="4" r=".95"/>
+              <circle cx="16" cy="7" r=".95"/><circle cx="16" cy="10" r=".95"/><circle cx="16" cy="13" r=".95"/>
+            </svg>
+            <span>Contact</span>
+          </a>
+        </div>
       </nav>
       <div class="header-actions">
-        <button class="menu-toggle" type="button" aria-label="Open navigation" aria-controls="primary-nav" aria-expanded="false" hidden><span></span><span></span></button>
+        <button class="menu-toggle" type="button" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="mobile-menu" aria-expanded="false" hidden><span></span><span></span></button>
         <!-- component:contact-button -->
       </div>
+      <dialog class="mobile-menu" id="mobile-menu" aria-label="Site menu">
+        <div class="mobile-menu__header">
+          <a class="brand" href="#top" aria-label="Sensum home"><span class="wordmark">sensum</span></a>
+          <button class="mobile-menu__close" type="button" aria-label="Close navigation" autofocus><span></span><span></span></button>
+        </div>
+        <div class="mobile-menu__links"></div>
+      </dialog>
     </header>
   </div>

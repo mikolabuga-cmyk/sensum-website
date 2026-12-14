@@ -1,8 +1,11 @@
 const navigation = document.querySelector('#primary-nav');
 const toggle = document.querySelector('.menu-toggle');
+const mobileMenu = document.querySelector('#mobile-menu');
+const mobileLinks = mobileMenu.querySelector('.mobile-menu__links');
+const headerActions = toggle.parentElement;
 const menus = [...navigation.querySelectorAll('details')];
 const mobile = window.matchMedia('(max-width: 760px)');
-const sectionLinks = new Set(navigation.querySelectorAll('a[href^="#"]'));
+const supportsModal = typeof mobileMenu.showModal === 'function';
 
 // Previews use a base URL for assets. Resolve section links against the actual page.
 if (document.querySelector('base[href]')) {
@@ -15,45 +18,43 @@ function closePanels() {
   menus.forEach(menu => { menu.open = false; });
 }
 
-function setNavigation(open) {
-  navigation.hidden = mobile.matches && !open;
-  toggle.setAttribute('aria-expanded', String(open));
-  toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
-  if (!open) closePanels();
-}
-
 function syncNavigation() {
-  toggle.hidden = !mobile.matches;
-  setNavigation(false);
+  const useMobileMenu = mobile.matches && supportsModal;
+  const moveFocus = mobileMenu.open && !useMobileMenu;
+  if (moveFocus) mobileMenu.close();
+  toggle.hidden = !useMobileMenu;
+  toggle.setAttribute('aria-expanded', String(mobileMenu.open));
+  if (useMobileMenu) mobileLinks.append(navigation);
+  else headerActions.before(navigation);
+  if (moveFocus) navigation.querySelector('.nav-link')?.focus({ preventScroll: true });
 }
 
 toggle.addEventListener('click', () => {
-  setNavigation(toggle.getAttribute('aria-expanded') !== 'true');
+  if (!mobile.matches || mobileMenu.open) return;
+  closePanels();
+  toggle.focus({ preventScroll: true });
+  mobileMenu.showModal();
+  toggle.setAttribute('aria-expanded', 'true');
 });
 
-navigation.addEventListener('click', event => {
-  if (mobile.matches && sectionLinks.has(event.target.closest('a'))) {
-    setNavigation(false);
-    toggle.focus({ preventScroll: true });
-  }
+mobileMenu.addEventListener('click', event => {
+  if (event.target.closest('a, .mobile-menu__close')) mobileMenu.close();
+});
+
+mobileMenu.addEventListener('close', () => {
+  if (!mobileMenu.open) toggle.setAttribute('aria-expanded', 'false');
 });
 
 document.addEventListener('click', event => {
-  if (!navigation.contains(event.target) && !toggle.contains(event.target)) {
-    if (mobile.matches) setNavigation(false);
-    else closePanels();
-  }
+  if (!mobile.matches && !navigation.contains(event.target)) closePanels();
 });
 
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape') return;
+  if (event.key !== 'Escape' || mobileMenu.open) return;
   const openPanel = menus.find(menu => menu.open);
   if (openPanel) {
     openPanel.open = false;
     openPanel.querySelector('summary').focus();
-  } else if (mobile.matches && toggle.getAttribute('aria-expanded') === 'true') {
-    setNavigation(false);
-    toggle.focus();
   }
 });
 
