@@ -38,6 +38,22 @@
 .case img, .case video { display: block; width: 100%; height: auto; }
 .case-label { font: var(--weight-regular) var(--type-label-size)/1.4 var(--font-body); color: var(--color-text-secondary); margin-bottom: 18px !important; }
 
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .case-reveal-pending:not(:focus-within) { opacity: 0; }
+  .case-reveal {
+    animation: case-reveal 620ms cubic-bezier(.25, .55, .3, 1) var(--case-reveal-delay, 0ms) backwards;
+  }
+  .case-hero > h1 { --case-reveal-offset: 36px; }
+  .case-intro.case-reveal--entrance { --case-reveal-delay: 120ms; }
+  .case-stats.case-reveal--entrance { --case-reveal-delay: 240ms; }
+  .case-reveal:focus-within { opacity: 1 !important; translate: none !important; }
+}
+
+@keyframes case-reveal {
+  from { opacity: 0; translate: 0 var(--case-reveal-offset, 28px); }
+  to { opacity: 1; translate: 0; }
+}
+
 /* Hero */
 .case-hero { padding: clamp(32px, 5vw, 88px) var(--gutter) 0; }
 .case-hero h1 { max-width: 14ch; margin-top: 0; font-size: clamp(44px, 7vw, 112px); line-height: 1; }
