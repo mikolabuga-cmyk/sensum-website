@@ -104,15 +104,7 @@
   .portfolio-project__preview:hover .portfolio-project__hover { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 @media (hover: none), (pointer: coarse) {
-  .portfolio-project__hover {
-    left: auto;
-    top: auto;
-    right: 12px;
-    bottom: 12px;
-    opacity: 1;
-    transform: none;
-    background: rgb(23 23 23 / .55);
-  }
+  .portfolio-project__hover { display: none; }
 }
 .portfolio-project h3 {
   display: flex;

@@ -37,6 +37,36 @@
  .work-step__title { overflow-wrap: anywhere; font-size: 24px; }
  .work-step__detail { padding-left: 46px; }
 }
+@media screen and (max-width: 760px) {
+ .how-we-work[data-enhanced] .work-step { grid-template-columns: 1fr; gap: 0; }
+ .how-we-work[data-enhanced] .work-step__trigger {
+  position: relative; min-height: 44px; padding-inline-end: 32px;
+  flex-direction: row; justify-content: flex-start; align-items: center; cursor: pointer;
+ }
+ .how-we-work[data-enhanced] .work-step__trigger::before,
+ .how-we-work[data-enhanced] .work-step__trigger::after {
+  content: ''; position: absolute; inset-inline-end: 3px; inset-block-start: 50%;
+  width: 14px; height: 2px; border-radius: 2px; background: currentColor;
+  transform: translateY(-50%);
+ }
+ .how-we-work[data-enhanced] .work-step__trigger::after { transform: translateY(-50%) rotate(90deg); }
+ .how-we-work[data-enhanced] .work-step__trigger[aria-expanded="true"]::after { transform: translateY(-50%) rotate(0); }
+ .how-we-work[data-enhanced] .work-step__detail {
+  display: grid; grid-template-rows: 0fr; visibility: hidden; padding-inline-start: 46px;
+ }
+ .how-we-work[data-enhanced] .work-step__detail[data-expanded] { grid-template-rows: 1fr; visibility: visible; }
+ .how-we-work[data-enhanced] .work-step__detail p { min-block-size: 0; overflow: hidden; }
+ .how-we-work[data-enhanced] .work-step__detail p::before { content: ''; display: block; height: 24px; }
+}
+@media screen and (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+ .how-we-work[data-enhanced] .work-step__trigger::after { transition: transform 260ms var(--motion-ease-out); }
+ .how-we-work[data-enhanced] .work-step__detail { transition: grid-template-rows 300ms var(--motion-ease-out), visibility 0s linear 300ms; }
+ .how-we-work[data-enhanced] .work-step__detail[data-expanded] { transition-delay: 0s; }
+}
+@media (forced-colors: active) {
+ .how-we-work[data-enhanced] .work-step__trigger::before,
+ .how-we-work[data-enhanced] .work-step__trigger::after { forced-color-adjust: none; background: ButtonText; }
+}
 @media (prefers-reduced-motion: reduce) { .how-we-work .work-step, .how-we-work .work-step__detail { transition: none !important; transform: none !important; } }
 @media (forced-colors: active) { .how-we-work { background: Canvas; color: CanvasText; } .work-step { border-color: CanvasText; } .work-step__number,.work-step__detail p { color: CanvasText; } }
 @media print { .how-we-work .how-we-work__steps { display: block !important; } .how-we-work .work-step { min-height: 0 !important; break-inside: avoid; } .how-we-work .work-step__trigger,.how-we-work .work-step__detail { position: static !important; opacity: 1 !important; visibility: visible !important; } }

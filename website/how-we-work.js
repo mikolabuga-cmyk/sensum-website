@@ -4,6 +4,7 @@
  if(!section)return;
  const steps=[...section.querySelectorAll('.work-step')];
  const compact=matchMedia('(max-width: 900px)');
+ const mobile=matchMedia('(max-width: 760px)');
  let selected=-1;
  // Flex distributes the remaining space after each item's padding and borders.
  // Measure only the rail, never the animated item width, to keep wrapping stable.
@@ -24,28 +25,42 @@
  }
  const resizeObserver=new ResizeObserver(sizeDescriptions);
  resizeObserver.observe(rail);
+ function setExpanded(step, open){
+  step.querySelector('button').setAttribute('aria-expanded',String(open));
+  const detail=step.querySelector('.work-step__detail');
+  detail.setAttribute('aria-hidden',String(!open));
+  detail.toggleAttribute('data-expanded',open);
+ }
  function select(index){
   selected=index;
   steps.forEach((step,i)=>{
    const open=compact.matches||i===selected;
    step.toggleAttribute('data-active',i===selected);
-   step.querySelector('button').setAttribute('aria-expanded',String(open));
-   step.querySelector('.work-step__detail').setAttribute('aria-hidden',String(!open));
+   setExpanded(step,open);
   });
  }
  steps.forEach((step,i)=>{
   step.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse'&&!compact.matches)select(i)});
   step.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse'&&!compact.matches)select(-1)});
-  step.querySelector('button').addEventListener('focus',()=>select(i));
-  step.querySelector('button').addEventListener('blur',()=>{if(selected===i)select(-1)});
-  step.querySelector('button').addEventListener('click',()=>select(i));
+  const button=step.querySelector('button');
+  button.addEventListener('focus',()=>{if(!mobile.matches)select(i)});
+  button.addEventListener('blur',()=>{if(!mobile.matches&&selected===i)select(-1)});
+  button.addEventListener('click',()=>{
+   if(mobile.matches)setExpanded(step,button.getAttribute('aria-expanded')!=='true');
+   else select(i);
+  });
   step.querySelector('button').addEventListener('keydown',event=>{
    const next=event.key==='ArrowRight'?Math.min(i+1,steps.length-1):event.key==='ArrowLeft'?Math.max(i-1,0):event.key==='Home'?0:event.key==='End'?steps.length-1:null;
    if(next!==null){event.preventDefault();steps[next].querySelector('button').focus()}
   });
  });
- compact.addEventListener('change',()=>{sizeDescriptions();select(selected)});
+ function syncLayout(){
+  sizeDescriptions();
+  if(mobile.matches)steps.forEach((step,i)=>setExpanded(step,i===0));
+  else select(selected);
+ }
+ compact.addEventListener('change',()=>{if(!mobile.matches)syncLayout()});
+ mobile.addEventListener('change',syncLayout);
  section.setAttribute('data-enhanced','');
- sizeDescriptions();
- select(-1);
+ syncLayout();
 })();

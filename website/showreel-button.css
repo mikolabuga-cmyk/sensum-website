@@ -4,6 +4,7 @@
   color: var(--color-text);
 }
 .showreel-button:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
+.showreel-button__icon { display: none; }
 .why-work__watch-label {
   position: absolute;
   right: 14px;
@@ -69,7 +70,7 @@
   transform: translate(calc(var(--glow-x) * .18), calc(var(--glow-y) * .24))
     rotate(var(--watch-liquid-angle, 0deg));
 }
-@media (hover: hover) and (pointer: fine) {
+@media (width > 767px) and (hover: hover) and (pointer: fine) {
   .showreel-button[data-showreel-tracking] { cursor: none; }
   .why-work__watch-label {
     --watch-radius: 58px;
@@ -87,7 +88,7 @@
   .showreel-button:focus-visible { --watch-x: 50% !important; --watch-y: 50% !important; }
 }
 
-@media (hover: hover) and (pointer: fine) {
+@media (width > 767px) and (hover: hover) and (pointer: fine) {
   @supports (width: 1cqw) and (container-type: size) {
     .showreel-button { container-type: size; }
     .showreel-button[data-showreel-tracking] .why-work__watch-label {
@@ -108,7 +109,7 @@
   }
 }
 
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+@media (width > 767px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .why-work__watch-surface { transition: border-radius 95ms linear; }
   .showreel-button:hover .why-work__watch-surface::before {
     animation: showreel-idle-flow 6s ease-in-out infinite;
@@ -160,6 +161,12 @@
   }
 }
 
+@media (max-width: 767px) {
+  .why-work__watch-label { inset: 50% auto auto 50%; width: 52px; transform: translate(-50%, -50%); }
+  .why-work__watch-surface { border-radius: 50%; transform: none; }
+  .showreel-button__text { display: none; }
+  .showreel-button__icon { display: block; }
+}
 @media (prefers-reduced-motion: reduce) {
   .showreel-button { cursor: auto; }
   .why-work__watch-surface, .why-work__watch-surface::before { transform: none; }

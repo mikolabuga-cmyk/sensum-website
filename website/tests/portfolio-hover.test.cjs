@@ -3,30 +3,52 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-function setup({ fine = true, reduced = false, withVideo = false, connection } = {}) {
+function setup({ fine = true, reduced = false, withVideo = false, mobile = false, connection } = {}) {
   const events = {}, windowEvents = {};
   const label = { style: { removeProperty(key) { delete this[key]; } } };
-  const video = { preload: 'none', addEventListener() {}, pause() {} };
+  const video = {
+    preload: 'none', paused: true, addEventListener() {},
+    play() { this.paused = false; return Promise.resolve(); },
+    pause() { this.paused = true; }
+  };
   const screen = withVideo ? { querySelector: () => video, removeAttribute() {} } : null;
   const preview = {
     dataset: {}, querySelector: selector => selector === '.portfolio-project__hover' ? label : screen,
     getBoundingClientRect: () => ({ left: 100, top: 200, width: 400, height: 225 }),
     addEventListener: (name, callback) => { events[name] = callback; }
   };
-  const media = [fine, reduced].map(matches => ({ matches, addEventListener(_name, fn) { this.change = fn; } }));
-  let index = 0, warmup;
+  const media = [fine, reduced, mobile].map(matches => ({ matches, addEventListener(_name, fn) {
+    const previous = this.change;
+    this.change = () => { previous?.(); fn(); };
+  } }));
+  let index = 0, warmup, viewport;
   vm.runInNewContext(fs.readFileSync('website/portfolio-hover.js', 'utf8'), {
     matchMedia: () => media[index++], document: { querySelectorAll: () => [preview], addEventListener() {} },
     navigator: { connection },
     IntersectionObserver: class {
-      constructor(callback, options) { if (options?.rootMargin) warmup = callback; }
+      constructor(callback, options) { if (options?.rootMargin) warmup = callback; else viewport = callback; }
       observe() {}
     },
     window: { addEventListener: (name, fn) => { windowEvents[name] = fn; } }
   });
   return { events, windowEvents, label, preview, media, video,
-    notifyWarmup: isIntersecting => warmup([{ isIntersecting, target: screen }]) };
+    notifyWarmup: isIntersecting => warmup([{ isIntersecting, target: screen }]),
+    notifyViewport: intersectionRatio => viewport([{ intersectionRatio, isIntersecting: intersectionRatio > 0, target: preview }]) };
 }
+test('mobile previews loop in view, pause offscreen, and honor reduced motion', () => {
+  const { video, media, notifyViewport } = setup({ fine: false, withVideo: true, mobile: true });
+  notifyViewport(.2);
+  assert.equal(video.paused, true);
+  notifyViewport(.75);
+  assert.equal(video.paused, false);
+  assert.equal(video.loop, true);
+  notifyViewport(0);
+  assert.equal(video.paused, true);
+  notifyViewport(1);
+  media[1].matches = true;
+  media[1].change();
+  assert.equal(video.paused, true);
+});
 test('only approaching hover-capable cards warm video metadata', () => {
   const enabled = setup({ withVideo: true });
   enabled.notifyWarmup(false);

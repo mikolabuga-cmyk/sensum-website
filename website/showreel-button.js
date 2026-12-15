@@ -1,4 +1,4 @@
-const pointerMotion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)');
+const pointerMotion = matchMedia('(width > 767px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)');
 const clampProgress = value => Math.min(1, Math.max(0, value));
 
 function attachShowreelButton(watch) {

@@ -2,8 +2,11 @@
   'use strict';
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = matchMedia('(max-width: 767px), (hover: none) and (pointer: coarse)');
   const previews = document.querySelectorAll('.portfolio-project__preview');
-  const canHoverPlay = () => finePointer.matches && !reducedMotion.matches && !document.hidden;
+  const canHoverPlay = () => !mobile.matches && finePointer.matches && !reducedMotion.matches && !document.hidden;
+  const viewportPreviews = new Map();
+  const autoplayThreshold = .35;
   const warmupObserver = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
     const connection = navigator.connection;
     if (!canHoverPlay() || connection?.saveData || /2g/.test(connection?.effectiveType ?? '')) return;
@@ -14,6 +17,27 @@
     }
   }, { rootMargin: '0px 0px 1400px' }) : null;
   let stopActivePreview;
+
+  function updateMobilePreview() {
+    if (!mobile.matches) return;
+    let best;
+    if (!reducedMotion.matches && !document.hidden && !navigator.connection?.saveData) {
+      for (const preview of viewportPreviews.values()) {
+        if (preview.ratio >= autoplayThreshold && (!best || preview.ratio > best.ratio)) best = preview;
+      }
+    }
+    if (best) best.play(true);
+    else stopActivePreview?.();
+  }
+
+  const viewportObserver = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const preview = viewportPreviews.get(entry.target);
+      preview.ratio = entry.isIntersecting ? entry.intersectionRatio : 0;
+      if (!mobile.matches && !entry.isIntersecting && stopActivePreview === preview.stop) preview.stop();
+    }
+    updateMobilePreview();
+  }, { threshold: [0, autoplayThreshold, .55, .75, 1] }) : null;
   const reset = preview => {
     preview.dataset.hoverActive = 'false';
     preview.dataset.hoverTracking = 'false';
@@ -28,7 +52,7 @@
     const label = preview.querySelector('.portfolio-project__hover');
     if (!label) return;
     const update = event => {
-      if (!finePointer.matches || event.pointerType === 'touch') return;
+      if (mobile.matches || !finePointer.matches || event.pointerType === 'touch') return;
       preview.dataset.hoverActive = 'true';
       if (reducedMotion.matches) return;
       const bounds = preview.getBoundingClientRect();
@@ -49,40 +73,51 @@
 
   function setupVideoPreview(preview, screen) {
     const video = screen.querySelector('video');
+    let playRequest;
     warmupObserver?.observe(screen);
-    if (typeof IntersectionObserver === 'function') {
-      const observer = new IntersectionObserver(([entry]) => {
-        if (!entry.isIntersecting) stop();
-      });
-      observer.observe(preview);
-    }
+    viewportPreviews.set(preview, { play, stop, ratio: 0 });
+    viewportObserver?.observe(preview);
 
     function stop() {
       if (stopActivePreview === stop) stopActivePreview = undefined;
+      playRequest = undefined;
       screen.removeAttribute('data-playing');
       video.pause();
     }
 
-    preview.addEventListener('pointerenter', event => {
-      if (!canHoverPlay() || event.pointerType === 'touch') return;
+    function play(loop) {
+      if (stopActivePreview === stop) return;
       stopActivePreview?.();
       stopActivePreview = stop;
-      if (video.currentTime > 0) video.currentTime = 0;
-      video.play().catch(() => {
-        if (video.paused && stopActivePreview === stop) stop();
+      video.loop = loop;
+      if (!loop && video.currentTime > 0) video.currentTime = 0;
+      const request = video.play();
+      playRequest = request;
+      request.catch(() => {
+        if (playRequest === request && video.paused) stop();
       });
+    }
+
+    preview.addEventListener('pointerenter', event => {
+      if (canHoverPlay() && event.pointerType !== 'touch') play(false);
     });
     video.addEventListener('playing', () => {
       if (stopActivePreview === stop) screen.setAttribute('data-playing', '');
     });
     video.addEventListener('ended', stop);
-    preview.addEventListener('pointerleave', stop);
-    preview.addEventListener('pointercancel', stop);
-    window.addEventListener('blur', stop);
-    document.addEventListener('visibilitychange', stop);
-    finePointer.addEventListener('change', stop);
-    reducedMotion.addEventListener('change', stop);
+    const stopHover = () => { if (!mobile.matches && stopActivePreview === stop) stop(); };
+    preview.addEventListener('pointerleave', stopHover);
+    preview.addEventListener('pointercancel', stopHover);
   }
+  function syncPlayback() {
+    stopActivePreview?.();
+    updateMobilePreview();
+  }
+  mobile.addEventListener('change', syncPlayback);
+  finePointer.addEventListener('change', syncPlayback);
+  reducedMotion.addEventListener('change', syncPlayback);
+  document.addEventListener('visibilitychange', syncPlayback);
+  window.addEventListener('blur', () => { if (!mobile.matches) stopActivePreview?.(); });
   const resetAll = () => previews.forEach(reset);
   finePointer.addEventListener('change', resetAll);
   reducedMotion.addEventListener('change', resetAll);

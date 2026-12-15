@@ -39,8 +39,9 @@ for(const name of [...names,'navigation-dark']){
  : name === 'how-we-work' ? ['text-motion.js','portfolio-heading.js','how-we-work.js']
  : name.startsWith('navigation') ? ['site.js','logo-words.js','fluid-button.js']
  : name.includes('button') ? ['fluid-button.js']
- : name.startsWith('service-') || name === 'capabilities' ? ['services-orb.js']
- : name === 'services' ? ['text-motion.js','portfolio-heading.js','services-orb.js']
+ : name === 'capabilities' ? ['service-capabilities.js']
+ : name.startsWith('service-') ? ['services-orb.js']
+ : name === 'services' ? ['text-motion.js','portfolio-heading.js','services-orb.js','service-capabilities.js']
  : name.startsWith('team') ? ['text-motion.js','text-reveal.js','particle-portrait.js']
  : name.startsWith('work-card') || name === 'selected-work' ? ['text-motion.js','portfolio-heading.js','portfolio-grid.js','portfolio-hover.js','fluid-button.js']
  : null;

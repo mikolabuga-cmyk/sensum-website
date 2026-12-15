@@ -4,6 +4,7 @@ import { createParticleGrain } from './particle-grain.js';
   const canvas = document.querySelector('.particle-field');
   const host = document.querySelector('.hero-shell');
   const hero = host?.querySelector('.hero');
+  const heroContent = hero?.querySelector('.hero__content');
   const header = document.querySelector('.site-header');
   const root = document.documentElement;
   const hasLoader = Boolean(document.querySelector('.site-loader'));
@@ -13,6 +14,7 @@ import { createParticleGrain } from './particle-grain.js';
   if (!canvas || !host) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  const mobile = matchMedia('(max-width: 760px)');
   const forced = matchMedia('(forced-colors: active)');
   const source = new Image();
   let gl, program, buffer, uniforms, pixels;
@@ -45,6 +47,7 @@ import { createParticleGrain } from './particle-grain.js';
     precision highp float;
     attribute vec4 a_dot;
     uniform vec2 u_size;
+    uniform vec4 u_mobileReadingArea;
     uniform vec2 u_pointer;
     uniform vec4 u_trail;
     uniform vec2 u_lean;
@@ -223,6 +226,11 @@ import { createParticleGrain } from './particle-grain.js';
       vec2 readingOffset = (p / u_size - vec2(.5, .47)) / vec2(.48, .38);
       float readingDistance = dot(readingOffset, readingOffset);
       float readingSpace = max(0.0, 1.0 - 1.045 * exp(-2.0 * readingDistance * readingDistance));
+      if (u_mobileReadingArea.z > 0.0) {
+        // Soften the dots around the full copy and CTA on narrow screens.
+        float readingEdge = roundedBox(p - u_mobileReadingArea.xy, u_mobileReadingArea.zw, 72.0);
+        readingSpace = min(readingSpace, smoothstep(-20.0, 72.0, readingEdge));
+      }
       float previewReadability = smoothstep(.02, .60, readingSpace);
       readingSpace = mix(readingSpace, max(readingSpace, mix(.16, .36, u_form)), life);
       // Uneven, feathered pools of light interrupt the mesh's regular folds.
@@ -391,7 +399,7 @@ import { createParticleGrain } from './particle-grain.js';
       gl.useProgram(program);
       buffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-      uniforms = Object.fromEntries(['size', 'pointer', 'trail', 'lean', 'pressure', 'form', 'previewExtent', 'previewScale', 'preview', 'nextPreview', 'morph', 'headerClearance', 'ratio', 'opening', 'flow', 'motion', 'storyPull'].map(name => [name, gl.getUniformLocation(program, `u_${name}`)]));
+      uniforms = Object.fromEntries(['size', 'mobileReadingArea', 'pointer', 'trail', 'lean', 'pressure', 'form', 'previewExtent', 'previewScale', 'preview', 'nextPreview', 'morph', 'headerClearance', 'ratio', 'opening', 'flow', 'motion', 'storyPull'].map(name => [name, gl.getUniformLocation(program, `u_${name}`)]));
       gl.uniform1i(uniforms.preview, 0);
       gl.uniform1i(uniforms.nextPreview, 1);
       gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -518,6 +526,13 @@ import { createParticleGrain } from './particle-grain.js';
     const bounds = host.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
     headerClearance = (header?.getBoundingClientRect().height || 96) + 24;
+    if (mobile.matches && heroContent) {
+      const content = heroContent.getBoundingClientRect();
+      gl.uniform4f(uniforms.mobileReadingArea,
+        content.left - bounds.left + content.width / 2,
+        content.top - bounds.top + content.height / 2,
+        content.width * .47, content.height / 2 + 22);
+    } else gl.uniform4f(uniforms.mobileReadingArea, 0, 0, 0, 0);
     const pixelRatio = Math.min(devicePixelRatio || 1, 2);
     if (!rebuild && width === bounds.width && height === bounds.height && ratio === pixelRatio) {
       draw();
@@ -692,6 +707,8 @@ import { createParticleGrain } from './particle-grain.js';
   const resize = new ResizeObserver(() => fit());
   resize.observe(host);
   if (header) resize.observe(header);
+  if (heroContent) resize.observe(heroContent);
+  mobile.addEventListener('change', () => fit());
   new IntersectionObserver(entries => { visible = entries[0].isIntersecting; sync(); }).observe(host);
   if (control) new MutationObserver(sync).observe(control, { attributes: true, attributeFilter: ['data-paused'] });
   hero?.addEventListener('hero-entrance-start', () => {

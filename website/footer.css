@@ -39,6 +39,10 @@
 .site-footer__mark[data-ready] span { opacity: 0; }
 .site-footer__legal { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; }
 .site-footer__legal small { font-size: clamp(11px, 1vw, 14px); }
+@media (max-width: 760px) {
+  .site-footer__mark { top: 0; }
+  .site-footer__mark canvas { clip-path: inset(0 0 48px); }
+}
 @media (forced-colors: active), print {
   .site-footer__mark[data-ready] span { opacity: 1; }
   .site-footer__mark canvas { display: none; }

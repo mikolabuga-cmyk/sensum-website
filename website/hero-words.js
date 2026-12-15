@@ -8,47 +8,47 @@
   const prefixCopy = eyebrow.dataset.prefix || 'Senior team for';
   const fullCopy = eyebrow.textContent.trim();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let index = 0, timer = 0, visible = true, built = false, running = false, word;
+  let index = 0, timer = 0, visible = true, built = false, running = false, visual, word, recenter;
   function build() {
     eyebrow.replaceChildren();
     const accessible = document.createElement('span');
     accessible.className = 'sr-only'; accessible.textContent = fullCopy;
-    const visual = document.createElement('span');
+    visual = document.createElement('span');
     visual.className = 'eyebrow-visual'; visual.setAttribute('aria-hidden', 'true');
     const prefix = document.createElement('span'); prefix.textContent = prefixCopy;
-    const slot = document.createElement('span'); slot.className = 'eyebrow-slot';
-    phrases.forEach(text => {
-      const sizer = document.createElement('span');
-      sizer.className = 'eyebrow-sizer';
-      for (const letter of text) {
-        const span = document.createElement('span');
-        span.textContent = letter === ' ' ? '\u00a0' : letter;
-        sizer.append(span);
-      }
-      slot.append(sizer);
-    });
     word = document.createElement('span'); word.className = 'eyebrow-word';
-    slot.append(word); visual.append(prefix, slot); eyebrow.append(accessible, visual);
+    visual.append(prefix, word); eyebrow.append(accessible, visual);
     built = true; render('');
   }
   function render(phase) {
+    recenter?.cancel();
+    const previousLeft = phase === 'in' ? visual.getBoundingClientRect().left : null;
     const letters = [...phrases[index]].map((letter, i) => {
       const span = document.createElement('span'); span.textContent = letter === ' ' ? '\u00a0' : letter;
       span.style.setProperty('--i', i); return span;
     });
     word.replaceChildren(...letters); word.dataset.phase = phase;
+    if (previousLeft === null) return;
+    // Keep the line visually anchored across the swap, then ease to its new center.
+    const offset = previousLeft - visual.getBoundingClientRect().left;
+    if (Math.abs(offset) > .5) {
+      recenter = visual.animate?.([{ transform: `translateX(${offset}px)` }, { transform: 'translateX(0)' }], {
+        duration: 480, easing: 'cubic-bezier(.3, 0, .2, 1)'
+      });
+    }
   }
   function cycle() {
     word.dataset.phase = 'out';
     timer = setTimeout(() => {
       index = (index + 1) % phrases.length; render('in');
       timer = setTimeout(cycle, 3400);
-    }, 620);
+    }, 430);
   }
   function sync() {
     const enabled = !reduced.matches;
     if (!enabled) {
       clearTimeout(timer); running = false; built = false;
+      recenter?.cancel();
       eyebrow.textContent = fullCopy; return;
     }
     if (!built) build();

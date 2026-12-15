@@ -112,10 +112,10 @@ a { color: inherit; }
 .menu-toggle, .mobile-menu__close {
   display: none; align-items: center; justify-content: center; flex-direction: column;
   gap: 5px; width: 48px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-pill);
-  background: rgb(26 37 48 / .08); color: var(--ink); cursor: pointer;
+  background: transparent; color: var(--ink); cursor: pointer;
 }
 :is(.menu-toggle, .mobile-menu__close) span { width: 18px; height: 2px; border-radius: 2px; background: currentColor; }
-.mobile-menu__close { display: flex; background: var(--color-inverse-border); color: inherit; }
+.mobile-menu__close { display: flex; color: inherit; }
 :is(.menu-toggle, .mobile-menu__close) span:first-child { --menu-bar-shift: 3.5px; --menu-bar-rotation: 45deg; }
 :is(.menu-toggle, .mobile-menu__close) span:last-child { --menu-bar-shift: -3.5px; --menu-bar-rotation: -45deg; }
 :is(.menu-toggle[aria-expanded="true"], .mobile-menu__close) span {
@@ -157,7 +157,6 @@ html:has(.mobile-menu[open]) { overflow: hidden; }
   @keyframes mobile-menu-enter { from { opacity: 0; } to { opacity: 1; } }
 }
 @media (forced-colors: active) {
-  .mobile-menu__close, .menu-toggle { border: 1px solid ButtonText; }
   .mobile-menu :focus-visible { outline-color: Highlight; }
   :is(.mobile-menu__close, .menu-toggle) span { forced-color-adjust: none; background: ButtonText; }
 }
@@ -222,7 +221,7 @@ h1 em { font-style: normal; background: linear-gradient(#829eb8, #829eb8) left c
   .hero__eyebrow { font-size: 15px; margin-bottom: 24px; }
   h1 { line-height: 1.12; }
   .hero-line + .hero-line { margin-top: 8px; }
-  .hero__description { margin-top: 28px; font-size: 20px; line-height: 1.75; }
+  .hero__description { margin-top: 28px; font-size: 18px; line-height: 1.75; }
   .button--primary { margin-top: calc(31px + var(--hero-cta-extra-gap, 0px)); }
 }
 @media (max-width: 440px) {
@@ -365,15 +364,12 @@ h1 em { font-style: normal; background: linear-gradient(#829eb8, #829eb8) left c
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .hero__eyebrow { letter-spacing: .025em; }
 .eyebrow-visual { display: inline-flex; align-items: baseline; justify-content: center; flex-wrap: wrap; column-gap: .35em; }
-.eyebrow-slot { position: relative; display: inline-grid; text-align: left; vertical-align: bottom; }
-.eyebrow-sizer, .eyebrow-word { grid-area: 1 / 1; white-space: nowrap; }
-.eyebrow-sizer { display: inline-flex; visibility: hidden; }
-.eyebrow-word { display: inline-flex; position: absolute; top: 0; left: 0; }
+.eyebrow-word { display: inline-flex; white-space: nowrap; }
 .eyebrow-word > span { display: inline-block; }
-.eyebrow-word[data-phase="out"] > span { animation: eyebrow-out 280ms ease-in both; animation-delay: calc(var(--i) * 22ms); }
-.eyebrow-word[data-phase="in"] > span { animation: eyebrow-in 420ms cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i) * 24ms); }
-@keyframes eyebrow-out { to { opacity: 0; transform: translateY(-55%); filter: blur(4px); } }
-@keyframes eyebrow-in { from { opacity: 0; transform: translateY(65%); filter: blur(5px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
+.eyebrow-word[data-phase="out"] > span { animation: eyebrow-out 220ms ease-in both; animation-delay: calc(var(--i) * 12ms); }
+.eyebrow-word[data-phase="in"] > span { animation: eyebrow-in 400ms var(--motion-ease-out) both; animation-delay: calc(var(--i) * 14ms); }
+@keyframes eyebrow-out { to { opacity: 0; transform: translateY(-24%); filter: blur(2px); } }
+@keyframes eyebrow-in { from { opacity: 0; transform: translateY(28%); filter: blur(2px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
 @media (prefers-reduced-motion: reduce) { .eyebrow-word > span { animation: none !important; } }
 
 /* Option 2: a reusable white atmosphere, separate from all foreground UI. */
@@ -558,8 +554,7 @@ html[data-contact-style="dots"] .site-header:has(.button--header:focus-visible) 
   .header-chrome[data-theme="dark"] .nav-item > :is(summary, .nav-link),
   .header-chrome[data-theme="dark"] .menu-toggle,
   html .header-chrome[data-theme="dark"] .button.button--header { color: #f7f7f2; }
-  .header-chrome[data-theme="dark"] .nav-item[open] > summary,
-  .header-chrome[data-theme="dark"] .menu-toggle { background: rgb(255 255 255 / .1); }
+  .header-chrome[data-theme="dark"] .nav-item[open] > summary { background: rgb(255 255 255 / .1); }
   .header-chrome[data-theme="dark"] :is(.brand, .nav-link, summary, .menu-toggle, .button--header):focus-visible {
     outline-color: #f7f7f2;
   }
@@ -922,6 +917,9 @@ html[data-contact-style="dots"] .site-header:has(.button--header:focus-visible) 
 .hero__content--v4 { --hero-cta-extra-gap: 24px; }
 .hero__content--v4 h1 { font-weight: 500; }
 .hero__content--v4 .button--primary { font-size: 15px; font-weight: 500; }
+@media (max-width: 760px) {
+  .hero__content--v4 h1 { font-size: clamp(1.5rem, 8vw, 4rem); }
+}
 
 /* Counter-scale the label while the nearby cursor gently stretches the capsule. */
 .fluid-button__label { display: inline-block; pointer-events: none; }
