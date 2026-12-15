@@ -156,6 +156,8 @@
 .decision__compare figcaption { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 14px; line-height: 1.4; }
 .decision__compare figcaption b { font-weight: var(--weight-medium); }
 .decision__compare figcaption span { color: var(--color-text-secondary); text-align: right; }
+.decision__compare figure.decision__card--dark { background: var(--color-inverse-canvas); color: var(--color-inverse-text); }
+.decision__compare .decision__card--dark figcaption span { color: var(--color-inverse-muted); }
 .decision__compare figure.decision__card--oryx-after { background: #f1e6cf url("assets/cases/oryx/after-background.jpg") center / cover; }
 .decision__card--oryx-after figcaption span { color: var(--color-text); }
 .decision__compare video, .decision__compare img { border-radius: 10px; }
