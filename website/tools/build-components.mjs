@@ -7,7 +7,10 @@ function expand(name,stack=[]){
  return fs.readFileSync(path.join(root,'components',name+'.html'),'utf8').replace(/<!-- component:([\w-]+) -->/g,(_,child)=>expand(child,[...stack,name]));
 }
 function output(file,content){const target=path.join(root,file);if(check){if(!fs.existsSync(target)||fs.readFileSync(target,'utf8')!==content)throw Error('Stale generated file: '+file)}else{fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,content)}}
-const page=expand('page');output('index.html',page);
+const homeUrl = 'https://sensum.company/';
+const canonicalUrls = [homeUrl];
+const page=expand('page');
+output('index.html', page.replace('</head>', `  <link rel="canonical" href="${homeUrl}">\n</head>`));
 const head=page.match(/<head>([\s\S]*?)<\/head>/)[1];
 const attributes=page.match(/<html ([^>]+)>/)[1];
 const names=fs.readdirSync(path.join(root,'components')).filter(n=>n.endsWith('.html')&&n!=='page.html').map(n=>n.slice(0,-5));
@@ -65,7 +68,10 @@ for(const file of cases){
  const footerSource=expand('footer'), footerHeading=/<h2 class="type-heading" id="footer-heading"[^>]*>[\s\S]*?<\/h2>/;
  if(!footerHeading.test(footerSource))throw Error('Footer heading not found: the case CTA cannot replace it');
  const footer=footerSource.replace(footerHeading,`<h2 class="type-heading" id="footer-heading">${escapeHtml(cta)}</h2>`);
- const values={title:escapeHtml(title),description:escapeHtml(description),navigation,footer,content:source.slice(meta[0].length).trimEnd()};
+ const casePath = 'work/' + file;
+ const canonical = new URL(casePath, homeUrl).href;
+ canonicalUrls.push(canonical);
+ const values={title:escapeHtml(title),description:escapeHtml(description),canonical:escapeHtml(canonical),navigation,footer,content:source.slice(meta[0].length).trimEnd()};
  // A case may bring its own files only for live product UI: case-<slug>.css/.js, nothing else,
  // and that CSS may not restyle the shared template (case.css owns layout, diagrams and figures).
  const slug=file.replace(/\.html$/,'');
@@ -79,6 +85,12 @@ for(const file of cases){
   if(bad.length)throw Error(`case-${slug}.css restyles the shared case template; move these rules to case.css: ${bad.join(' | ')}`);
  }
  if(source.includes('case-tbd'))console.warn(`Placeholder figures remain in cases/${file}; replace or remove them before publishing.`);
- output('work/'+file,shell.replace(/\{\{(\w+)\}\}/g,(_,key)=>values[key]));
+ output(casePath,shell.replace(/\{\{(\w+)\}\}/g,(_,key)=>values[key]));
 }
+const sitemapEntries = canonicalUrls.map(url => `  <url><loc>${escapeHtml(url)}</loc></url>`).join('\n');
+output('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${sitemapEntries}
+</urlset>
+`);
 console.log(`${check?'Verified':'Built'} homepage, ${names.length} component previews and ${cases.length} case ${cases.length===1?'study':'studies'}.`);
