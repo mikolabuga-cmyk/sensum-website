@@ -10,7 +10,17 @@ function output(file,content){const target=path.join(root,file);if(check){if(!fs
 const homeUrl = 'https://sensum.company/';
 const canonicalUrls = [homeUrl];
 const page=expand('page');
-output('index.html', page.replace('</head>', `  <link rel="canonical" href="${homeUrl}">\n</head>`));
+const homeTitle = 'Sensum — B2B Software &amp; AI Product Design Studio';
+const websiteStructuredData = JSON.stringify({
+ '@context': 'https://schema.org',
+ '@type': 'WebSite',
+ name: 'Sensum',
+ url: homeUrl
+}, null, 2);
+const homePage = page
+ .replace(/<title>[^<]*<\/title>/, `<title>${homeTitle}</title>`)
+ .replace('</head>', `  <link rel="canonical" href="${homeUrl}">\n  <script type="application/ld+json">\n${websiteStructuredData}\n  </script>\n</head>`);
+output('index.html', homePage);
 const head=page.match(/<head>([\s\S]*?)<\/head>/)[1];
 const attributes=page.match(/<html ([^>]+)>/)[1];
 const names=fs.readdirSync(path.join(root,'components')).filter(n=>n.endsWith('.html')&&n!=='page.html').map(n=>n.slice(0,-5));
