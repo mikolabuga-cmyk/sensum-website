@@ -97,7 +97,11 @@ for(const file of cases){
  if(source.includes('case-tbd'))console.warn(`Placeholder figures remain in cases/${file}; replace or remove them before publishing.`);
  output(casePath,shell.replace(/\{\{(\w+)\}\}/g,(_,key)=>values[key]));
 }
-const sitemapEntries = canonicalUrls.map(url => `  <url><loc>${escapeHtml(url)}</loc></url>`).join('\n');
+const homepageLastModified = '2026-12-29';
+const sitemapEntries = canonicalUrls.map(url => {
+ const lastModified = url === homeUrl ? `<lastmod>${homepageLastModified}</lastmod>` : '';
+ return `  <url><loc>${escapeHtml(url)}</loc>${lastModified}</url>`;
+}).join('\n');
 output('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${sitemapEntries}
