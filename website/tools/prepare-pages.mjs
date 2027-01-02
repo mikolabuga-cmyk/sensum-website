@@ -10,16 +10,8 @@ for(const name of fs.readdirSync(root)){
 // Tag the public pages listed in the sitemap, excluding previews and Storybook.
 const measurementId = 'G-M0X6QB4TV4';
 const analyticsTag = `
-  <script async src="https://www.googletagmanager.com/gtag/js?id=${measurementId}"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', '${measurementId}', {
-      allow_google_signals: false,
-      allow_ad_personalization_signals: false
-    });
-  </script>`;
+  <link rel="stylesheet" href="/analytics.css">
+  <script defer src="/analytics.js" data-measurement-id="${measurementId}"></script>`;
 const sitemap = fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8');
 for (const [, location] of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
  const { pathname } = new URL(location);
