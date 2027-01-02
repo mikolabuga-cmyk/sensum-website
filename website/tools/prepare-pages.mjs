@@ -10,7 +10,7 @@ for(const name of fs.readdirSync(root)){
 // Tag the public pages listed in the sitemap, excluding previews and Storybook.
 const measurementId = 'G-M0X6QB4TV4';
 const analyticsTag = `
-  <link rel="stylesheet" href="/analytics.css">
+  <link rel="stylesheet" href="/analytics.css?v=2">
   <script defer src="/analytics.js" data-measurement-id="${measurementId}"></script>`;
 const sitemap = fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8');
 for (const [, location] of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
