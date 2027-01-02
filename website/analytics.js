@@ -1,6 +1,7 @@
 (() => {
-  const measurementId = document.currentScript.dataset.measurementId;
-  const preferenceKey = 'sensum-analytics-preference';
+  const { measurementId, clarityProjectId } = document.currentScript.dataset;
+  const preferenceKey = 'sensum-analytics-preference-v2';
+  const previousPreferenceKey = 'sensum-analytics-preference';
   const disableKey = 'ga-disable-' + measurementId;
   const denied = {
     analytics_storage: 'denied',
@@ -11,12 +12,14 @@
   const path = location.pathname;
   let initialized = false;
   let analyticsAllowed = false;
+  let clarityTag;
   let previousFocus;
 
   function readPreference() {
     try {
       const value = localStorage.getItem(preferenceKey);
-      return value === 'allow' || value === 'decline' ? value : null;
+      if (value === 'allow' || value === 'decline') return value;
+      return localStorage.getItem(previousPreferenceKey) === 'decline' ? 'decline' : null;
     } catch {
       return null;
     }
@@ -60,7 +63,40 @@
     window[disableKey] = true;
     if (initialized) window.gtag('consent', 'update', denied);
 
-    for (const name of ['_ga', '_ga_' + measurementId.slice(2)]) {
+    clearCookies(['_ga', '_ga_' + measurementId.slice(2)]);
+  }
+
+  function setClarityConsent(analyticsStorage) {
+    window.clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: analyticsStorage });
+  }
+
+  function startClarity() {
+    if (clarityTag) return;
+
+    window.clarity = window.clarity || function (...args) {
+      (window.clarity.q ||= []).push(args);
+    };
+    setClarityConsent('granted');
+
+    clarityTag = document.createElement('script');
+    clarityTag.async = true;
+    clarityTag.src = 'https://www.clarity.ms/tag/' + clarityProjectId;
+    document.head.append(clarityTag);
+  }
+
+  function stopClarity() {
+    if (clarityTag) {
+      setClarityConsent('denied');
+      clarityTag.remove();
+    }
+    clearCookies(['_clck', '_clsk']);
+
+    // End any active recording by unloading the script's document.
+    if (clarityTag) location.reload();
+  }
+
+  function clearCookies(names) {
+    for (const name of names) {
       document.cookie = name + '=; Max-Age=0; Path=/';
       document.cookie = name + '=; Max-Age=0; Path=/; Domain=' + location.hostname;
     }
@@ -71,7 +107,7 @@
   banner.setAttribute('aria-labelledby', 'analytics-choice-title');
   banner.innerHTML = `
     <h2 id="analytics-choice-title">Analytics cookies</h2>
-    <p>Allow Google Analytics cookies to help us understand how people use this site.</p>
+    <p>Allow Google Analytics and Microsoft Clarity cookies to help us understand site usage, including through session recordings and heatmaps.</p>
     <div class="analytics-choice__actions">
       <button type="button" data-analytics-choice="decline">Decline</button>
       <button type="button" data-analytics-choice="allow">Allow analytics</button>
@@ -88,8 +124,13 @@
   });
 
   function applyPreference(preference) {
-    if (preference === 'allow') startAnalytics();
-    else stopAnalytics();
+    if (preference === 'allow') {
+      startAnalytics();
+      startClarity();
+    } else {
+      stopAnalytics();
+      stopClarity();
+    }
     banner.hidden = preference !== null;
   }
 
